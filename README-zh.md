@@ -436,6 +436,7 @@ godot-mcp/
 - **客户端可见注解**：每个工具都带 MCP `annotations`（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`）和人类可读标题，与只读模式用的是同一份白名单——客户端可以对只读工具自动放行，只对真正的写操作弹确认
 - **自愈式参数报错**：`VALIDATION_ERROR` 会列出完整签名，并指出被忽略的参数名及建议（`path` → `scene_path`、`node_type` → `type`），而不是 Zod 那句冷冰冰的 `Required`
 - **参数别名**：工具 schema 是逐年长出来的，同一个概念有 `path`、`scene_path`、`file_path`、`output_path` 等写法。与其破坏客户端，不如两种都收：当工具**只有一个路径参数**时，这些同义写法可以互换（`add_node(path=…)` 与 `create_scene(scene_path=…)` 都能用）；当一个工具有两个不同路径（`attach_script`）时**不猜**。同一个参数写了两个名字且取值不同会明确报错，而不是悄悄选一个。`tools/list` 仍然只公布规范名
+- **Godot 路径写法**：`res://scenes/main.tscn` 与 `scenes/main.tscn` 指向同一个文件——沙箱在解析前先归一化 scheme，路径再也不会变成一个字面量 `res:` 目录。`user://` 与 `uid://` 会被明确拒绝并指向真正认识它们的工具，而不是被硬拼成工程相对路径
 
 ---
 
@@ -522,7 +523,7 @@ npx @yanhuifair/godot-mcp -t all --port 3000 -p /path/to/your/godot/project
 
 ```bash
 curl http://127.0.0.1:3000/health
-# {"status":"ok","version":"1.13.4","projectRoot":"/path/to/project","endpoints":{...}}
+# {"status":"ok","version":"1.13.5","projectRoot":"/path/to/project","endpoints":{...}}
 ```
 
 ---

@@ -87,11 +87,52 @@ function realpathAllowMissing(target: string): string {
 }
 
 /**
+ * 把 Godot 的路径写法归一成「工程内相对路径」。
+ *
+ * 工具参数描述里到处写着 `"res://scenes/main.tscn"`，客户端自然会照抄；但
+ * `path.resolve(root, 'res://scenes/main.tscn')` 会把 `//` 折叠成 `/`，
+ * 路径于是变成 `<root>/res:/scenes/main.tscn`：读操作报 FILE_NOT_FOUND，写操作
+ * 更糟 —— `create_scene` 会真的建出 `<工程>/res:/scenes/` 这个垃圾目录并回报
+ * 成功。所以在沙箱入口统一收掉 `res://`。
+ *
+ * `user://` / `uid://` 不能映射进工程（前者是 Godot 的用户数据目录，后者要引擎
+ * 的 UID 缓存），当成相对路径处理只会产出上面那种垃圾路径，因此用明确的消息
+ * 拒绝，让调用方知道该换成什么写法。
+ */
+export function projectRelativePath(input: string): string {
+  const trimmed = input.trim();
+  const m = /^(res|user|uid):\/\/?/i.exec(trimmed);
+  if (!m) return trimmed;
+
+  const rest = trimmed.slice(m[0].length).replace(/^\/+/, '');
+  switch (m[1].toLowerCase()) {
+    case 'res':
+      // `res://`（含 `res:///`）单独出现等价于工程根
+      return rest === '' ? '.' : rest;
+    case 'user':
+      throw new Error(
+        `"user://" points at Godot's user-data directory, not the project: "${input}". ` +
+        'Pass a project-relative or "res://..." path instead (read_game_log is the tool that understands user://).'
+      );
+    default:
+      throw new Error(
+        `"uid://" is a Godot resource id, not a file path: "${input}". ` +
+        'Pass the file path instead, e.g. "res://scenes/main.tscn".'
+      );
+  }
+}
+
+/**
  * Resolve a project-relative path to an absolute path.
+ *
+ * Accepts the Godot spellings too (`res://scenes/a.tscn` == `scenes/a.tscn`); see
+ * projectRelativePath() for why that matters.
  */
 export function resolveProjectPath(projectRoot: string, relativePath: string): string {
+  const rel = projectRelativePath(relativePath);
+
   // 拒绝绝对路径，防止绕过 projectRoot
-  if (path.isAbsolute(relativePath)) {
+  if (path.isAbsolute(rel)) {
     throw new Error(`Absolute path not allowed as relative path: "${relativePath}". Use a project-relative path instead.`);
   }
 
@@ -107,7 +148,7 @@ export function resolveProjectPath(projectRoot: string, relativePath: string): s
   }
 
   // Resolve target path (use path.resolve since file may not exist yet, e.g. for create operations)
-  const resolved = path.resolve(realRoot, relativePath);
+  const resolved = path.resolve(realRoot, rel);
 
   // 关键：即便目标还不存在也要把父链的符号链接解析掉，否则可被工程内的
   // 符号链接目录带出工程根（写逃逸）。
@@ -460,8 +501,11 @@ export function findFilesByExtension(
     }
   }
 
-  const startDir = resolveProjectPath(projectRoot, subPath || '');
-  walk(startDir, subPath || '');
+  // 相对前缀必须用归一后的写法：传 "res://" 进来时若把它当 relativeBase，
+  // 结果会拼成 "res:///scenes/a.tscn"（三个斜杠），列出来的路径直接不可用。
+  const relBase = projectRelativePath(subPath || '');
+  const startDir = resolveProjectPath(projectRoot, relBase);
+  walk(startDir, relBase === '.' ? '' : relBase);
   return results;
 }
 

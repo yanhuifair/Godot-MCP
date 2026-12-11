@@ -179,6 +179,12 @@ export function handleReadScript(
  * 内容类型和目标扩展名对不上时，宁可拒绝也不破坏用户的文件。
  */
 function extensionError(tool: string, relPath: string, allowed: string[]): ToolResult {
+  if (typeof relPath !== 'string' || relPath.length === 0) {
+    return toolError(
+      ErrorCode.INVALID_ARGUMENT,
+      `${tool} needs a target path ending in one of: ${allowed.join(', ')} (none was given).`
+    );
+  }
   return toolError(
     ErrorCode.INVALID_ARGUMENT,
     `${tool} writes ${allowed.join(' / ')} content, but the target is "${relPath}". ` +
@@ -187,6 +193,9 @@ function extensionError(tool: string, relPath: string, allowed: string[]): ToolR
 }
 
 function hasAllowedExtension(relPath: string, allowed: string[]): boolean {
+  // 直接调 handler（测试/内部复用）时参数可能缺字段，此时 `relPath.toLowerCase()`
+  // 会抛 TypeError，把「参数少了 path」伪装成 INTERNAL_ERROR。
+  if (typeof relPath !== 'string' || relPath.length === 0) return false;
   const lower = relPath.toLowerCase();
   return allowed.some((ext) => lower.endsWith(ext));
 }

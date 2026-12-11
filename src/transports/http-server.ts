@@ -240,7 +240,7 @@ function startSessionSweeper(): void {
   sweeper.unref();
 }
 
-function setupStreamableHttpEndpoint(app: Express): void {
+export function setupStreamableHttpEndpoint(app: Express): void {
   // 有状态模式：每个会话（Mcp-Session-Id）使用独立的 Server + Transport 实例，
   // 避免多客户端 / 并发时共享同一 transport 导致的会话错乱。
   app.all('/mcp', async (req: Request, res: Response) => {
@@ -301,7 +301,7 @@ function setupStreamableHttpEndpoint(app: Express): void {
 
 // ---- SSE 端点 ----
 
-function setupSseEndpoint(app: Express): void {
+export function setupSseEndpoint(app: Express): void {
   // GET /sse — 建立 SSE 连接
   app.get('/sse', async (req: Request, res: Response) => {
     console.error('[Godot MCP] SSE connection established');
@@ -346,10 +346,19 @@ function setupSseEndpoint(app: Express): void {
 
   // POST /sse — 接收客户端消息
   app.post('/sse', async (req: Request, res: Response) => {
-    const sessionId = req.headers['mcp-session-id'] as string;
+    // 会话 id 有两个来源：`mcp-session-id` 头，或 endpoint 事件给出的
+    // `/sse?sessionId=...` 查询参数。
+    //
+    // **只认头会把这端点变成「仅对自家探针可用」**：官方 SDK 的
+    // SSEClientTransport 从不发 mcp-session-id 头，它把 endpoint 事件的 URL
+    // 原样拿来 POST。所以旧实现让标准 MCP 客户端 100% 收 400
+    // 「Missing Mcp-Session-Id header」——SSE 兼容性问题被自己的探针掩盖了。
+    const headerId = req.headers['mcp-session-id'];
+    const queryId = typeof req.query.sessionId === 'string' ? req.query.sessionId : undefined;
+    const sessionId = (Array.isArray(headerId) ? headerId[0] : headerId) || queryId;
 
     if (!sessionId) {
-      res.status(400).json({ error: 'Missing Mcp-Session-Id header' });
+      res.status(400).json({ error: 'Missing session id (mcp-session-id header or ?sessionId= query)' });
       return;
     }
 

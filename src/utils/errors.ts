@@ -133,6 +133,13 @@ const FS_ERROR_HINTS: ReadonlyArray<readonly [RegExp, ErrorCode]> = [
   // 必填组合缺失（"No transform parameters provided. Specify at least one: ..."）
   [/^No .+ provided\. Specify at least one/i, ErrorCode.INVALID_ARGUMENT],
   [/^Specify (either|at least one)/i, ErrorCode.INVALID_ARGUMENT],
+  // 路径写法错误（"user://" / "uid://" / 绝对路径）是调用方参数问题，
+  // 不是内部错误——用户需要看到的是「换成什么写法」，不是「重试」。
+  [
+    /points at Godot's user-data directory|is a Godot resource id, not a file path|Absolute path not allowed/i,
+    ErrorCode.INVALID_ARGUMENT,
+  ],
+  [/\bPath traversal detected\b/i, ErrorCode.PERMISSION_DENIED],
 ];
 
 export function refineErrorCode(code: ErrorCode, message: string): ErrorCode {

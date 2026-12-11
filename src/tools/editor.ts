@@ -10,7 +10,8 @@
 import { z } from 'zod';
 import { ToolResult } from '../utils/types.js';
 import { ErrorCode, toolError, wrapError, plainError } from '../utils/errors.js';
-import { sendEditorCommand } from './editor_bridge.js';
+import { sendEditorCommand, probeEditor } from './editor_bridge.js';
+import { fromVersionInfo, formatEngineVersion } from '../utils/engine_version.js';
 
 
 // ---- Tool Schemas ----
@@ -395,12 +396,24 @@ export async function handleEditorListFilesystem(args: { path?: string; recursiv
 }
 
 export async function handleEditorHealthCheck(): Promise<ToolResult> {
-  try {
-    await sendEditorCommand('get_editor_version');
-    return { content: [{ type: 'text', text: 'Editor is reachable.' }] };
-  } catch (err: any) {
-    return toolError(ErrorCode.EDITOR_NOT_REACHABLE, 'Editor is NOT reachable.', err.message);
+  // 健康检查必须无副作用。以前这里走 sendEditorCommand，而它在 TCP 连不上时
+  // 会 **spawn 一个 Godot 编辑器**：于是「编辑器连上了吗」被自己刚启动的编辑器
+  // 回答成「连上了」（用户明明没开编辑器），那个编辑器还会顺手把用户的
+  // project.godot 改写一遍。probeEditor 只探测、不 spawn。
+  const info = await probeEditor(2000);
+  if (!info) {
+    return toolError(
+      ErrorCode.EDITOR_NOT_REACHABLE,
+      'Editor is NOT reachable.',
+      'No Godot editor answered on 127.0.0.1:9876. Open the project in Godot with the godot-mcp plugin enabled ' +
+      '(`godot-mcp --enable-plugin -p <project>` installs and enables it), or run get_status for full diagnostics.'
+    );
   }
+  const engine = fromVersionInfo(info?.version);
+  const version = engine ? formatEngineVersion(engine) : '';
+  return {
+    content: [{ type: 'text', text: `Editor is reachable${version ? ` (Godot ${version})` : ''}.` }],
+  };
 }
 
 export async function handleEditorDeleteSelected(): Promise<ToolResult> {

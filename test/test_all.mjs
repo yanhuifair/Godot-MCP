@@ -3,7 +3,7 @@
 // ============================================================
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cpSync, rmSync, mkdtempSync, readFileSync } from "node:fs";
+import { cpSync, rmSync, mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -138,6 +138,42 @@ t("read_scene", "../dist/tools/scene.js", ({ handleReadScene }) => {
 t("create_scene", "../dist/tools/scene.js", ({ handleCreateScene }) => {
   const r = handleCreateScene(P, { path: "scenes/_t.tscn", template: "Node2D", root_name: "T" });
   r.isError ? fail("create_scene", r.content[0].text) : pass("create_scene");
+});
+// v1.13.5：工具参数描述里写的就是 `"res://scenes/main.tscn"`，客户端照抄必须能用。
+// 以前 path.resolve 会把 `//` 折成 `/`，读报 FILE_NOT_FOUND，写更是建出 <工程>/res:/ 垃圾目录。
+t("res:// 路径 == 工程相对路径", FU, ({ resolveProjectPath, findFilesByExtension }) => {
+  const named = resolveProjectPath(P, "res://scenes/main.tscn");
+  const plain = resolveProjectPath(P, "scenes/main.tscn");
+  const walked = findFilesByExtension(P, [".tscn"], "res://");
+  if (named !== plain) return fail("res:// 路径 == 工程相对路径", `res:// -> ${named} 但相对 -> ${plain}`);
+  if (walked.some((x) => x.startsWith("res:") || x.includes("//"))) {
+    return fail("res:// 路径 == 工程相对路径", `列举结果带 scheme 前缀: ${walked.find((x) => x.startsWith("res:"))}`);
+  }
+  pass("res:// 路径 == 工程相对路径");
+});
+t("read_scene 接受 res://", "../dist/tools/scene.js", ({ handleReadScene }) => {
+  const r = handleReadScene(P, { path: "res://scenes/main.tscn" });
+  !r.isError && r.content[0].text.includes("Main") ? pass("read_scene 接受 res://") : fail("read_scene 接受 res://", r.content[0].text.substring(0, 100));
+});
+t("create_scene 用 res:// 落到 scenes/", "../dist/tools/scene.js", ({ handleCreateScene }) => {
+  const r = handleCreateScene(P, { path: "res://scenes/_res.tscn", template: "Node2D", root_name: "Res" });
+  if (r.isError) return fail("create_scene 用 res:// 落到 scenes/", r.content[0].text);
+  const landed = existsSync(join(P, "scenes/_res.tscn"));
+  const junk = existsSync(join(P, "res:"));
+  landed && !junk ? pass("create_scene 用 res:// 落到 scenes/") : fail("create_scene 用 res:// 落到 scenes/", `landed=${landed} junkDir=${junk}`);
+});
+t("write_script 用 res:// 落到 scripts/", "../dist/tools/script.js", ({ handleWriteScript }) => {
+  const r = handleWriteScript(P, { path: "res://scripts/_res.gd", content: "extends Node\n" });
+  if (r.isError) return fail("write_script 用 res:// 落到 scripts/", r.content[0].text);
+  const landed = existsSync(join(P, "scripts/_res.gd"));
+  landed ? pass("write_script 用 res:// 落到 scripts/") : fail("write_script 用 res:// 落到 scripts/", "文件没落在 scripts/");
+});
+t("read_scene 拒绝 user:// 与 uid://", "../dist/tools/scene.js", ({ handleReadScene }) => {
+  const u = handleReadScene(P, { path: "user://logs/godot.log" });
+  const i = handleReadScene(P, { path: "uid://c8v1x2" });
+  const uOk = u.isError && /user-data directory/.test(u.content[0].text) && /\[INVALID_ARGUMENT\]/.test(u.content[0].text);
+  const iOk = i.isError && /resource id/.test(i.content[0].text);
+  uOk && iOk ? pass("read_scene 拒绝 user:// 与 uid://") : fail("read_scene 拒绝 user:// 与 uid://", `${u.content[0].text.slice(0, 80)} | ${i.content[0].text.slice(0, 60)}`);
 });
 t("add_node", "../dist/tools/scene.js", ({ handleAddNode }) => {
   const r = handleAddNode(P, { scene_path: "scenes/_t.tscn", type: "Sprite2D", name: "MySprite", parent_path: "." });

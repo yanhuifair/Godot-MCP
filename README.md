@@ -436,6 +436,7 @@ To accommodate AI clients that may use either `snake_case` or `camelCase` parame
 - **Client-visible annotations**: every tool advertises MCP `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) plus a human `title`, derived from the same whitelist read-only mode uses — clients can auto-approve reads and only confirm real writes
 - **Self-healing argument errors**: a `VALIDATION_ERROR` lists the accepted signature and names each ignored key with a suggestion (`path` → `scene_path`, `node_type` → `type`), instead of Zod's bare `Required`
 - **Parameter aliases**: the tool schemas grew organically, so the same concept appears as `path`, `scene_path`, `file_path`, `output_path`, … Instead of breaking clients, the server accepts the synonyms interchangeably whenever a tool takes exactly one path (`add_node(path=…)` and `create_scene(scene_path=…)` both work), and refuses to guess when a tool has two different paths (`attach_script`). Conflicting values for two spellings of the same parameter are rejected rather than silently resolved. `tools/list` keeps advertising the canonical key
+- **Godot path spellings**: `res://scenes/main.tscn` and `scenes/main.tscn` name the same file — the sandbox normalises the scheme before resolving, so a path can never turn into a literal `res:` directory. `user://` and `uid://` are rejected with a pointer to the tool that understands them, instead of being mangled into a project path
 
 ---
 
@@ -522,7 +523,7 @@ Starts: Stdio + SSE (`/sse`) + Streamable HTTP (`/mcp`) + Health Check (`/health
 
 ```bash
 curl http://127.0.0.1:3000/health
-# {"status":"ok","version":"1.13.4","projectRoot":"/path/to/project","endpoints":{...}}
+# {"status":"ok","version":"1.13.5","projectRoot":"/path/to/project","endpoints":{...}}
 ```
 
 > `/health` is deliberately **not** token-protected so probe tools can use it, but it only echoes
