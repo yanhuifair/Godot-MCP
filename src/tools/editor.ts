@@ -34,7 +34,7 @@ export const editorReloadSceneSchema = {};
 
 // New v1.0 schemas
 export const editorAddNodeSchema = {
-  type: z.string().describe('Node type (e.g. "Sprite2D", "CollisionShape2D")'),
+  type: z.string().describe('Node type (e.g. "Sprite2D", "Camera3D", "CSGBox3D", "GPUParticles3D") — every class works; the former editor_create_* shortcuts are folded into this one'),
   name: z.string().optional().describe('Node name (auto-generated if omitted)'),
   parent: z.string().optional().default('.').describe('Parent node path'),
   properties: z.record(z.string()).optional().describe('Properties to set'),
@@ -47,7 +47,7 @@ export const editorGetNodePropertiesSchema = {
 };
 export const editorSetNodePropertiesSchema = {
   path: z.string().describe('Node path'),
-  properties: z.record(z.string()).describe('Properties to set'),
+  properties: z.record(z.string()).describe('Properties to set (any node type: "mass", "energy", "visible", "speed", ...) — the former editor_set_<type>_param tools are all folded into this one'),
 };
 export const editorRenameNodeSchema = {
   path: z.string().describe('Node path'),
@@ -92,7 +92,7 @@ export const editorGetBreakpointsSchema = {};
 export const editorSaveAllSchema = {};
 export const editorFocusSchema = {};
 export const editorOpenDockSchema = {
-  dock: z.string().describe('Dock name: filesystem, inspector, scene, output'),
+  dock: z.string().describe('Dock name. Any Godot version: filesystem | inspector | scene. Godot 4.8+: any dock by title — FileSystem | Inspector | Import | Output | Debugger | Audio | Animation | TileSet | 3D | 2D | GridMap | TileMap (matched case-insensitively here; some docks only exist while their editor is active).'),
 };
 export const editorListFilesystemSchema = {
   path: z.string().optional().default('res://').describe('Directory path'),
@@ -1054,6 +1054,11 @@ export const editorGet3dSnapSchema = {};
 export async function handleEditorGet3dSnap(): Promise<ToolResult> {
   try {
     const r = await sendEditorCommand('get_3d_snap');
+    // 读 snap 的 EditorInterface API 是 Godot 4.6 才有的。老引擎上桥回 note 而不是
+    // 0/false —— 这里必须照实说"读不到"，别把它渲染成"snap 关着、步长 0"。
+    if (typeof r.snap_enabled !== 'boolean') {
+      return { content: [{ type: 'text', text: r.note ?? 'Editor exposes no 3D snap settings.' }] };
+    }
     const lines = [
       `3D snap: ${r.snap_enabled ? 'enabled' : 'disabled'}`,
       `  translate: ${r.translate_snap}`,
@@ -1078,7 +1083,7 @@ export async function handleEditorGetPaths(): Promise<ToolResult> {
       `  self-contained:    ${r.self_contained ? 'yes' : 'no'}`,
       '',
       `  editor scale:      ${r.editor_scale}`,
-      `  editor language:   ${r.editor_language}`,
+      `  editor language:   ${r.editor_language || '?'}`,
       `  multi-window:      ${r.multi_window ? 'yes' : 'no'}`,
     ];
     return { content: [{ type: 'text', text: lines.join('\n') }] };

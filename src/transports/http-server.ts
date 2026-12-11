@@ -78,10 +78,13 @@ export async function runHttpTransport(options: HttpTransportOptions = {}): Prom
   }
 
   // 初始化共享资源
-  const { projectRoot } = initSharedResources(options.projectRoot);
+  const { registry, projectRoot } = initSharedResources(options.projectRoot);
   if (projectRoot) {
     console.error(`[Godot MCP] Project root: ${projectRoot}`);
     initEditorBridge(projectRoot);
+  }
+  if (process.env.GODOT_MCP_TOOLSETS?.trim()) {
+    console.error(`[Godot MCP] Tools visible: ${registry.list().length}/${registry.registeredCount} (GODOT_MCP_TOOLSETS="${process.env.GODOT_MCP_TOOLSETS}")`);
   }
 
   // 创建 Express 应用（自带 DNS rebinding 防护）

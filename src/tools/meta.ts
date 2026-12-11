@@ -10,9 +10,20 @@
 import { z } from 'zod';
 import { ToolResult } from '../utils/types.js';
 import { ErrorCode, toolError } from '../utils/errors.js';
-import { getActiveRegistry, getActiveProjectRoot } from '../utils/registry.js';
+import { getActiveRegistry, getActiveProjectRoot, toolsetFilterSummary } from '../utils/registry.js';
 import { probeEditor } from './editor_bridge.js';
 import { probeGameRuntime } from './runtime_bridge.js';
+import {
+  fromVersionInfo,
+  formatEngineVersion,
+  describeEngineMismatch,
+  projectFeatureTag,
+  versionAtLeast,
+  VALIDATED_ENGINE,
+  type EngineVersion,
+} from '../utils/engine_version.js';
+import fs from 'node:fs';
+import path from 'node:path';
 
 // ---- Schemas ----
 
@@ -21,6 +32,8 @@ export const searchToolsSchema = {
   limit: z.number().int().optional().default(25).describe('Max results (default 25).'),
   write_only: z.boolean().optional().default(false).describe('If true, only return write/side-effect tools.'),
 };
+
+export const listToolCategoriesSchema = {};
 
 export const getStatusSchema = {
   probe_runtime: z.boolean().optional().default(true).describe('Also perform a real ping against the live-game runtime bridge on 127.0.0.1:9877 (never a cached flag). Set false to skip the probe entirely.'),
@@ -78,6 +91,32 @@ export function handleSearchTools(args: { keyword: string; limit?: number; write
   return { content: [{ type: 'text', text: lines.join('\n') }] };
 }
 
+/**
+ * 目录地图：分类 → 可见工具数。配合 GODOT_MCP_TOOLSETS 使用——
+ * 客户端 tool budget 有限时，先看这里，再决定启动时启用哪些分类。
+ */
+export function handleListToolCategories(): ToolResult {
+  const registry = getActiveRegistry();
+  if (!registry) {
+    return toolError(ErrorCode.INTERNAL_ERROR, 'Tool registry not initialized yet. Try again after server startup.');
+  }
+  const cats = registry.categories();
+  const visible = registry.list().length;
+  const filter = toolsetFilterSummary();
+  const lines = [
+    `Tool catalog: ${visible} visible tools in ${cats.length} categories` +
+      (filter ? ` (GODOT_MCP_TOOLSETS filter active: ${filter.join(', ')})` : ''),
+    '',
+    'Set GODOT_MCP_TOOLSETS to a comma-separated list of these names to shrink the catalog',
+    'for tool-budget-limited clients. Example: GODOT_MCP_TOOLSETS="project,scene,script + shader,resource,diff"',
+    'Meta and uncategorized tools are always kept; "all" disables the filter.',
+    '',
+  ];
+  for (const c of cats) lines.push(`• ${c.name} (${c.count})`);
+  lines.push('', 'Use search_tools "<keyword>" to find tools within a category.');
+  return { content: [{ type: 'text', text: lines.join('\n') }] };
+}
+
 export async function handleGetStatus(args: { probe_runtime?: boolean }): Promise<ToolResult> {
   const registry = getActiveRegistry();
   const total = registry ? registry.list().length : 0;
@@ -89,14 +128,45 @@ export async function handleGetStatus(args: { probe_runtime?: boolean }): Promis
   //  for 30s on TCP_RESPONSE_TIMEOUT, and must never launch a Godot instance.)
   let editor = 'not connected';
   let editorVersion = '';
+  let engine: EngineVersion | null = null;
   const v = await probeEditor();
   if (v) {
     editor = 'connected';
-    const ver = v?.version || {};
-    editorVersion = `${ver.major ?? '?'}.${ver.minor ?? '?'}.${ver.patch ?? '?'}`;
+    // 桥回来的是 Engine.get_version_info()。这里以前手拼
+    // `${major}.${minor}.${patch}`，于是 4.8（patch=0，引擎自己称 "4.8"）被写成 "4.8.0"，
+    // 而 get_godot_version 从 --version 拿到的是 "4.8" —— 两行诊断互相矛盾。
+    // 现在统一走 engine_version 解析 + 格式化。
+    engine = fromVersionInfo(v?.version);
+    editorVersion = engine ? formatEngineVersion(engine) : '?';
   }
   out.push(`Editor bridge : ${editor}${editorVersion ? ' (Godot ' + editorVersion + ')' : ''}`);
   out.push(`  → start the editor with the MCP plugin, or run the game from the editor to auto-connect on 127.0.0.1:9876`);
+  if (engine) {
+    if (!versionAtLeast(engine, '4.0')) {
+      out.push(`  → ⚠️ Godot ${editorVersion} is not supported: this server needs Godot 4.x`);
+    } else if (!versionAtLeast(engine, VALIDATED_ENGINE)) {
+      // 低于已验证版本时，插件里用 has_method 保护的新 API 会静默降级；
+      // 用户遇到"命令没反应"时需要知道原因在版本上。
+      out.push(`  → Godot ${editorVersion} is older than the validated version (${VALIDATED_ENGINE}); features added in ${VALIDATED_ENGINE} fall back or report their limits`);
+    }
+  }
+
+  // 工程自己的版本标记 vs 正在跑的引擎。方向不同后果也不同（工程比引擎新才是真危险），
+  // 判断与文案都在 engine_version.ts，这里只读文件；打印跟在 "Project root" 后面。
+  const root = getActiveProjectRoot();
+  let projectTagLine = '';
+  if (root && engine) {
+    try {
+      const cfgPath = path.join(root, 'project.godot');
+      if (fs.existsSync(cfgPath)) {
+        const tag = projectFeatureTag(fs.readFileSync(cfgPath, 'utf-8'));
+        const warn = describeEngineMismatch(tag, engine);
+        if (tag) projectTagLine = `Project engine tag: ${tag}${warn ? ` — ${warn}` : ' (matches the running engine)'}`;
+      }
+    } catch {
+      // 读 project.godot 失败不该拖垮健康检查；下面的 Project root 一行已经说明了根目录状态。
+    }
+  }
 
   // Runtime bridge (live game) — 实测，不读缓存。
   // 这里以前先问 isGameReachable()（一个只在连接成功时刷新、5 秒过期的标志），
@@ -127,10 +197,16 @@ export async function handleGetStatus(args: { probe_runtime?: boolean }): Promis
   // 工程根目录 / 只读模式：这两条是排错时最先要知道的事实。
   // 以前 get_status 根本不打印 projectRoot，而 INTERNAL_ERROR 的修复建议里
   // 却写着"get_status 会告诉你解析到的工程根目录" —— 建议本身就是空话。
-  const root = getActiveProjectRoot();
   out.push(`Project root  : ${root ?? '(not detected — pass -p <path> or run from a Godot project)'}`);
+  if (projectTagLine) out.push(projectTagLine);
   if (registry?.isReadOnly === true) {
     out.push('Mode          : READ-ONLY (write/side-effect tools are hidden from tools/list and blocked with READ_ONLY)');
+  }
+  // 工具目录裁剪状态：用户设了 GODOT_MCP_TOOLSETS 后，第一个问题永远是
+  // "为什么找不到某工具"——把过滤条件直接打在 get_status 里。
+  const filter = toolsetFilterSummary();
+  if (filter) {
+    out.push(`Toolsets      : ${filter.join(', ')} (GODOT_MCP_TOOLSETS active — other categories are hidden)`);
   }
 
   out.push(`Tools total   : ${total}${registry ? ` in ${registry.categories().length} categories` : ''}`);

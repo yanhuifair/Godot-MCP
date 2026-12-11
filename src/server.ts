@@ -1,7 +1,7 @@
 // Copyright (c) 2026 FairYan
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // ============================================================
-// Godot MCP Server - Server Factory & Handlers (v1.12.18)
+// Godot MCP Server - Server Factory & Handlers (v1.13.0)
 // ============================================================
 // 将 MCP Server 创建、工具注册、请求处理抽离为独立工厂函数，
 // 供 Stdio、SSE、Streamable HTTP 三种传输层共用。
@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
 import { findProjectRoot } from './utils/file_utils.js';
-import { ToolRegistry, isWriteTool, setActiveProjectRoot } from './utils/registry.js';
+import { ToolRegistry, isWriteTool, setActiveProjectRoot, initToolsetFilter } from './utils/registry.js';
 import { ErrorCode, toolError } from './utils/errors.js';
 import type { ToolResult } from './utils/types.js';
 import { registerAllTools } from './tools/register.js';
@@ -40,6 +40,9 @@ export function initSharedResources(projectRoot?: string): { registry: ToolRegis
   if (!sharedRegistry) {
     // --read-only 通过环境变量 GODOT_MCP_READ_ONLY 传入（见 src/index.ts）
     const readOnly = process.env.GODOT_MCP_READ_ONLY === 'true';
+    // GODOT_MCP_TOOLSETS 按分类裁剪 tools/list（见 utils/registry.ts）。
+    // 必须在注册前解析：此时无法按分类名匹配，非法值只能打印警告。
+    initToolsetFilter();
     sharedRegistry = new ToolRegistry({ readOnly });
     registerAllTools(sharedRegistry);
   }
@@ -123,6 +126,13 @@ export function createMcpServer(_options: CreateServerOptions = {}): Server {
     // themselves snake_case.
     const tool = registry.find(name);
     if (!tool) {
+      // 区分三种"找不到"：被 toolset 裁掉的分类、只存在于历史/别名的名字、纯拼错。
+      if (registry.isRegistered(name)) {
+        return toolError(
+          ErrorCode.NOT_FOUND,
+          `Tool "${name}" is registered but hidden by the GODOT_MCP_TOOLSETS filter. Restart the server without the filter (or add its category) to use it.`
+        );
+      }
       return toolError(ErrorCode.NOT_FOUND, `Unknown tool: ${name}`);
     }
 
@@ -133,7 +143,15 @@ export function createMcpServer(_options: CreateServerOptions = {}): Server {
     if (prepared.error) return prepared.error;
     const validatedArgs = prepared.args;
 
-    // ---- READ-ONLY 模式：拒绝所有写/副作用工具 ----
+    // ---- READ-ONLY / TOOLSETS 拦截 ----
+    if (registry.isBlockedByToolset(name)) {
+      // toolset 裁剪优先于 read-only 报错：被裁分类的工具在错误信息里
+      // 得到的是"如何恢复"，而不是误导性的 READ_ONLY。
+      return toolError(
+        ErrorCode.NOT_FOUND,
+        `Tool "${name}" belongs to a category hidden by the GODOT_MCP_TOOLSETS filter. Restart without the filter (or add its category) to use it.`
+      );
+    }
     if (!registry.canCall(name)) {
       return toolError(
         ErrorCode.READ_ONLY,

@@ -8,7 +8,9 @@ on:
 env:
   # 与本地开发/验证使用的引擎版本保持一致。
   # 之前钉在 4.4.1，CI 绿了但用户实际跑的是新版引擎——等于没测。
-  GODOT_VERSION: 4.7.2-stable
+  # 注意 4.8 起稳定版不再补零 patch：release 资产叫 4.8-stable，
+  # 4.8.0-stable 是不存在的（下载直接 404），`godot --version` 也只回 4.8.stable.*。
+  GODOT_VERSION: 4.8-stable
 
 jobs:
   unit:
@@ -64,3 +66,35 @@ jobs:
         env:
           GODOT_BIN: /usr/local/bin/godot
         run: npm run check:godot
+
+  # 插件里的 GDScript 不归 tsc/vitest 管：一个只在旧引擎上不存在的方法调用，
+  # 后果是整个 plugin.gd 加载失败（GDScript 在**加载期**解析静态调用），而 TS 侧
+  # 只看到一堆 {"error": ...} 或超时。所以让真引擎当裁判，见 scripts/check-bridge.mjs。
+  bridge-gate:
+    name: Editor bridge on Godot ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 每个版本都真的加载插件、跑完 115 条编辑器命令 + 14 条运行时命令。
+        # 写在字面量里而不是 env 里：GitHub 的 env 上下文在 strategy.matrix 里不可用。
+        # 本地复现：GODOT_BIN=/path/to/Godot npm run check:bridge
+        engine: ["4.7.1-stable", "4.8-stable"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Godot ${{ matrix.engine }} (Linux headless)
+        run: |
+          wget -q "https://github.com/godotengine/godot/releases/download/${{ matrix.engine }}/Godot_v${{ matrix.engine }}_linux.x86_64.zip"
+          unzip -q "Godot_v${{ matrix.engine }}_linux.x86_64.zip"
+          sudo mv "Godot_v${{ matrix.engine }}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Drive every bridge command in a live editor
+        env:
+          GODOT_BIN: /usr/local/bin/godot
+        run: npm run check:bridge

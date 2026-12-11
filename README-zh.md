@@ -4,13 +4,13 @@
 
 # Godot MCP
 
-### 功能最完整的 Godot 引擎 MCP 服务器——**386 个工具**，让 AI 助手真正"上手"操作你的游戏项目。
+### 功能最完整的 Godot 引擎 MCP 服务器——**387 个工具**，让 AI 助手真正"上手"操作你的游戏项目。
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE.md)
 [![CI](https://github.com/yanhuifair/Godot-MCP/actions/workflows/ci.yml/badge.svg)](https://github.com/yanhuifair/Godot-MCP/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@yanhuifair/godot-mcp)](https://www.npmjs.com/package/@yanhuifair/godot-mcp)
 [![npm downloads](https://img.shields.io/npm/dm/@yanhuifair/godot-mcp)](https://www.npmjs.com/package/@yanhuifair/godot-mcp)
-[![Tools](https://img.shields.io/badge/tools-386-orange)](#全部工具列表)
+[![Tools](https://img.shields.io/badge/tools-387-orange)](#全部工具列表)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-green)](.)
 [![Godot](https://img.shields.io/badge/godot-4.x-blue)](https://godotengine.org)
 
@@ -23,12 +23,12 @@
 **Godot MCP** 是一个 [Model Context Protocol](https://modelcontextprotocol.io) 服务器，把任意 AI 助手——**Claude、Cursor、VS Code Copilot、Windsurf、Cline、Codex、Aider**——直接接入 **Godot Engine 4.x**。AI 不再靠猜测理解你的项目，而是真正地*操作*它。
 
 - 📂 **原生读写项目文件** — `.tscn` 场景、`.tres` 资源、GDScript、C#、`.gdshader`、`project.godot`。自研解析器，无需启动 Godot 进程，响应即时。
-- 🎛️ **驱动实时编辑器** — 选择节点、连接信号、编写可视化着色器、烘焙光照贴图、设置断点、单步调试、运行与停止游戏。
+- 🎛️ **驱动实时编辑器** — 选择节点、连接信号、编写可视化着色器、烘焙光照贴图、设置断点、打开任意停靠面板、运行与停止游戏。
 - ↩️ **每一次场景修改都可撤销** — 添加、删除、重命名、移动、重设父节点、复制、实例化，全部注册进 Godot 原生撤销栈。AI 改错了，**Ctrl+Z** 就能还原。
 - 🎮 **深入正在运行的游戏** — 检查实时场景树、调用方法、注入输入，**冻结游戏、逐帧步进、并对结果截图**。这是目前唯一能做到这一点的公开 Godot MCP。
-- 🔎 **规模化仍然好用** — `search_tools` 从 386 个工具中精准定位，`get_status` 直接告诉你哪些子系统已连接，每个错误都返回类型化错误码和修复建议。
+- 🔎 **规模化仍然好用** — `search_tools` 从 387 个工具中精准定位，`get_status` 直接告诉你哪些子系统已连接，每个错误都返回类型化错误码和修复建议。
 
-**386 个工具 · 30 个分类 · 21 种 AI 客户端 · 4 条通信路径 · 一条命令完成配置。**
+**387 个工具 · 30 个分类 · 21 种 AI 客户端 · 4 条通信路径 · 一条命令完成配置。**
 
 ```bash
 npx @yanhuifair/godot-mcp --enable-plugin -p .
@@ -36,8 +36,8 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 
 | 依赖 | |
 |---|---|
-| Godot | 4.x（不支持 Godot 3） |
-| Node.js | >= 18 |
+| Godot | 4.x——编辑器插件要求 **4.4+**，在 **4.7** 与 **4.8** 上实机验证（不支持 Godot 3） |
+| Node.js | >= 20 |
 | AI 客户端 | 任何兼容 MCP 的客户端（参见[配置 AI 客户端](#配置-ai-客户端)） |
 
 ---
@@ -46,9 +46,9 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 
 | | **Godot MCP** | 其他 Godot MCP 服务器 |
 |---|---|---|
-| **工具数量** | **386 个**，30 个分类 | 16 – 156 个 |
+| **工具数量** | **387 个**，30 个分类（另含 36 个合并保留的隐藏别名，仍可调用但不在目录中——默认会话**可见 351 个**） | 16 – 156 个 |
 | **无需 Godot 运行** | ✅ 原生 `.tscn` / `.tres` / `.godot` 解析器 | ⚠️ 通常必须开着编辑器 |
-| **实时编辑器控制** | ✅ 140 个工具——运行、调试、断点、视口、烘焙 | 部分支持 |
+| **实时编辑器控制** | ✅ 140 个工具——运行、断点、视口、烘焙、停靠面板 | 部分支持 |
 | **AI 修改可撤销** | ✅ **任何场景改动都能一次 Ctrl+Z 撤销**——原生 `EditorUndoRedoManager` 动作 | ❌ 改了就回不去 |
 | **控制_正在运行的游戏_** | ✅ **11 个工具**——实时场景树、方法调用、输入注入 | ❌ 无 |
 | **确定性逐帧步进** | ✅ `runtime_freeze` → `runtime_step` → `runtime_screenshot` | ❌ 无 |
@@ -93,8 +93,8 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 
 | 需要准备 | 怎么确认 |
 |---|---|
-| **Godot 4.x** | 打开 Godot，标题栏会显示版本号。*（不支持 Godot 3）* |
-| **Node.js 18 或更高** | 终端里执行 `node -v`。若提示 `command not found`，去 [nodejs.org](https://nodejs.org) 安装。 |
+| **Godot 4.x** | 打开 Godot，标题栏会显示版本号。本文所有能力都在 4.7 与 4.8 上实机跑过。*（不支持 Godot 3）* |
+| **Node.js 20 或更高** | 终端里执行 `node -v`。若提示 `command not found`，去 [nodejs.org](https://nodejs.org) 安装。 |
 | **一个支持 MCP 的 AI 客户端** | VS Code + Copilot、Cursor、Claude Desktop、Windsurf、Cline……[完整列表在这里](#配置-ai-客户端)。 |
 
 ### 第 1 步 —— 安装编辑器插件
@@ -120,7 +120,7 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 
 只有在你需要**实时编辑器**和**实时游戏**能力时才必须——比如运行场景、读取当前选中节点、打断点、烘焙光照贴图、冻结正在跑的游戏……
 
-386 个工具中有 **220 多个**（所有读写 `.tscn`、`.tres`、`.gd`、着色器、项目设置的工具）**不需要插件，甚至不需要打开 Godot** 就能用。如果这些已经够用，可以直接跳到第 2 步。
+387 个工具里有 **236 个**（所有读写 `.tscn`、`.tres`、`.gd`、着色器、项目设置的工具）**不需要插件，甚至不需要打开 Godot** 就能用，唯一的例外是那几个职责本身就是启动 Godot 的命令行工具。如果这些已经够用，可以直接跳到第 2 步。
 </details>
 
 ### 第 2 步 —— 让 AI 客户端连上服务器
@@ -159,7 +159,7 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 "运行游戏并截图"
 ```
 
-386 个工具无法一次性全塞给 AI——当它不确定有哪些能力时，让它 **`search_tools`** 就行（例如："search_tools 搜一下 animation"）。
+387 个工具无法一次性全塞给 AI——当它不确定有哪些能力时，让它 **`search_tools`** 就行（例如："search_tools 搜一下 animation"）。
 
 <details>
 <summary>不工作？看这里</summary>
@@ -181,7 +181,7 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 
 ## 功能
 
-Godot MCP 通过 386 个工具、30 个分类，全面覆盖 Godot 4.x 引擎。
+Godot MCP 通过 387 个工具、30 个分类，全面覆盖 Godot 4.x 引擎。
 
 ### 快速演示
 
@@ -194,16 +194,16 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 > "添加一个 Timer 节点，连接其 timeout 信号，编写处理函数"
 > "创建一个金属 PBR 材质并应用到所有 MeshInstance3D 节点"
 > "配置一个带混响的音频总线，将 SFX 音量设为 -6dB"
-> "在第 42 行设置断点，运行游戏，单步调试"
+> "在第 42 行设置断点，运行游戏，把编辑器打印的内容读出来"
 ```
 
 ### 功能概览
 
 | 分类 | 工具数 | 说明 |
 |---|---|---|
-| Editor | 140 | 实时编辑器控制——选择、播放、撤销、保存、断点、文件操作、性能 |
+| Editor | 140 | 实时编辑器控制——选择、播放、撤销、保存、断点、文件操作、性能（可见 107；33 个并入 set_node_properties / add_node，旧名仍可调） |
 | 项目 | 24 | 配置文件、输入映射、文件操作、自动加载、导出预设、验证、无用资源检测 |
-| 场景 | 22 | 场景 CRUD——节点、信号、变换、碰撞、精灵 |
+| 场景 | 22 | 场景 CRUD——节点、信号、变换、碰撞、精灵（可见 19；set_node_position/rotation/scale 已并入 transform_node） |
 | 脚本 + 着色器 | 21 | GDScript/着色器 CRUD、结构分析、代码注入、验证 |
 | 域对象 | 14 | 曲线、渐变、路径、骨骼、反射探针、MultiMesh、噪声纹理 |
 | 动画 | 10 | AnimationPlayer/AnimationTree——轨道、关键帧、参数 |
@@ -228,11 +228,11 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 | 差异对比 | 5 | 场景与资源对比 |
 | 纹理 | 4 | 纹理导入/读写、图集、噪声 |
 | 扩展/世界/C# | 5 | GDExtension、C#、World3D、CSProj |
-| 元信息 / 内省 | 2 | 工具搜索（search_tools）+ 系统诊断（get_status） |
+| 元信息 / 内省 | 3 | 工具搜索（search_tools）、分类地图（list_tool_categories）+ 系统诊断（get_status） |
 | 日志 | 5 | 读取游戏运行日志（user://logs/godot.log）、轮转列表、清理、定位用户数据目录、配置文件日志 |
 | 运行时（游戏） | 11 | 控制正在运行的游戏——场景树、属性、方法、信号、输入、冻结/步进、截图 |
 
-**总计：386 个工具，30 个分类**
+**总计：387 个工具，30 个分类**（另含 36 个合并保留的隐藏别名——仍可调用，但不再出现在 `tools/list` 目录中；默认会话**可见 351 个**）
 
 ### 核心能力详解
 
@@ -261,7 +261,7 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 检查 MeshInstance3D、Viewport、Area 和 RayCast 节点。创建和配置 Environment 资源（4 种预设）。管理 2D 灯光、贴花和遮挡器。读取 3D 网格图元（Box、Sphere、Capsule、Cylinder、Torus 等）。
 
 **实时编辑器控制（140 个工具）**
-通过 TCP 或 stdio 桥与 Godot 编辑器实时交互：选择节点、运行/停止/暂停项目、撤销/重做、保存场景、创建和附加脚本、设置断点、单步调试、求值表达式、控制 3D 视口相机、烘焙光照贴图和导航网格、管理插件、模拟按键。
+通过 TCP 或 stdio 桥与 Godot 编辑器实时交互：选择节点、运行/停止/暂停项目、撤销/重做、保存场景、创建和附加脚本、设置断点、求值表达式、打开任意停靠面板（Godot 4.8+）、控制 3D 视口相机、烘焙光照贴图和导航网格、管理插件、模拟按键。
 
 **实时游戏运行时控制（11 个工具）**
 超越编辑器，直接深入**正在运行的游戏**。检查带真实坐标的实时场景树，在运行时读写节点属性，调用任意方法，发射信号，注入键盘输入——以及最核心的能力：`runtime_freeze` 冻结游戏、`runtime_step` 精确前进指定帧数、`runtime_screenshot` 截取结果。这让 AI 驱动的玩法调试变得确定且可复现。
@@ -289,7 +289,7 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
   |   Claude 等)     |                                        |                  |
   +-----------------+                                        |  +-------------+ |
                                                              |  | 工具注册表    | |
-                                                             |  |  (386 工具)  | |
+                                                             |  |  (387 工具)  | |
                                                              |  +------+------+ |
                                                              |         |        |
                                                              |    +----v-----+  |
@@ -331,7 +331,7 @@ godot-mcp/
 │   ├── index.ts              # CLI 入口点，参数解析，传输调度
 │   ├── server.ts             # MCP 服务器工厂，工具注册，请求路由
 │   ├── tools/                # 工具处理文件（按分类分组）
-│   │   ├── register.ts       # 集中注册（386 个工具）
+│   │   ├── register.ts       # 集中注册（387 个工具）
 │   │   ├── project.ts        # 项目管理工具
 │   │   ├── scene.ts          # 场景编辑工具
 │   │   ├── script.ts         # 脚本和着色器工具
@@ -427,6 +427,7 @@ godot-mcp/
 - **工程配置里的路径也当不可信输入**：`project.godot` 中的 `log_path` 只能指向工程根或 Godot 用户数据目录；`list_projects` 只扫描工程根与服务器工作目录（确有需要可用 `GODOT_MCP_SCAN_ROOT` 显式放宽）
 - **不做配置注入**：写入 `section` / `key` / `value` 时拒绝换行与结构字符，值永远无法在 `project.godot` 里凭空新增一个段（被注入的 `[autoload]` 会执行脚本）
 - **自动备份**：脚本和场景文件的写操作会创建 `.bak` 备份副本
+- **工具集裁剪**：`GODOT_MCP_TOOLSETS=project,scene,script + shader` 只暴露这些分类（外加始终保留的 Meta 工具）——面向工具配额装不下整个目录的 Cursor 类客户端。被裁分类从 `tools/list` 隐藏且调用被拦截（隐藏别名也不例外）；`list_tool_categories` 给出分类名单，`get_status` 会报告当前过滤状态
 - **只读模式**：`--read-only`（或 `GODOT_MCP_READ_ONLY=true`）通过维护的白名单拒绝 223 个写/副作用工具（write_、create_、delete_、move_、set_、edit_、editor_* 变更类、run/export/launch 等）——它们从 `tools/list` 中隐藏，直接调用时返回 `READ_ONLY` 错误
 - **TCP 仅限本机**：编辑器插件的 TCP 桥只绑定 `127.0.0.1`，绝不暴露到局域网
 - **HTTP 令牌鉴权始终开启**：`/mcp`、`/sse` 一律要求 Bearer 令牌。设置 `GODOT_MCP_TOKEN` 可指定令牌；未设置时服务器会替你保存一个——首次启动生成并写入 `<工程>/.godot/mcp_http_token`（权限 `0600`，而 `.godot/` 本来就在 Godot 的 `.gitignore` 里），之后每次启动都复用同一个，已配好的 HTTP 客户端不会因为重启变 401。没有工程根目录时退到 `~/.godot-mcp/http_token`。令牌会在启动时打印到 stderr。绑定非 loopback 地址仍必须显式设置 `GODOT_MCP_TOKEN`。插件 TCP 桥在设置 `GODOT_MCP_TOKEN`（或项目设置 `godot_mcp/auth_token`）时启用 `auth` 握手
@@ -521,7 +522,7 @@ npx @yanhuifair/godot-mcp -t all --port 3000 -p /path/to/your/godot/project
 
 ```bash
 curl http://127.0.0.1:3000/health
-# {"status":"ok","version":"1.12.18","projectRoot":"/path/to/project","endpoints":{...}}
+# {"status":"ok","version":"1.13.0","projectRoot":"/path/to/project","endpoints":{...}}
 ```
 
 ---
@@ -591,14 +592,14 @@ node dist/index.js -p /path/to/your/godot/project
 | 服务器版本 | `npx @yanhuifair/godot-mcp --version` | 一个版本号（如 `1.12.16`） |
 | 插件文件 | 看 `addons/godot-mcp/` 目录 | 有 `plugin.cfg`、`plugin.gd`、`runtime_bridge.gd` |
 | 插件已启用 | 打开 `project.godot` | `[editor_plugins]` 里有 `enabled = PackedStringArray("res://addons/godot-mcp/plugin.cfg")` |
-| 服务器能启动 | `npx @yanhuifair/godot-mcp -p .`（Ctrl+C 结束） | 打印工具数量，如 `386 tools` |
+| 服务器能启动 | `npx @yanhuifair/godot-mcp -p .`（Ctrl+C 结束） | 打印工具数量，如 `387 tools` |
 | 编辑器桥 | 在 Godot 里打开项目 | 输出台出现 `[Godot MCP] Plugin v… loaded — TCP on 127.0.0.1:9876` |
 
 **安装常见问题**
 
 | 现象 | 解决 |
 |---|---|
-| `npx: command not found` | 安装 [Node.js 18+](https://nodejs.org) 并确保它在 `PATH` 里。 |
+| `npx: command not found` | 安装 [Node.js 20+](https://nodejs.org) 并确保它在 `PATH` 里。 |
 | 跑完命令 `addons/` 还是不存在 | 必须在项目根目录运行（`-p .` 的 `.` 指当前目录），或者用绝对路径 `-p /完整/路径/到/项目`——见本节开头的说明。 |
 | Godot 里还是旧插件版本 | 关掉 Godot，删掉 `addons/godot-mcp`，用 `npx @yanhuifair/godot-mcp@latest --enable-plugin -p .` 重装，再重新打开项目。 |
 | 插件加载了但工具报 `EDITOR_NOT_REACHABLE` | 项目 → 项目设置 → 插件 → 确认 **Godot MCP** 已勾选启用，然后重新加载项目。 |
@@ -630,6 +631,7 @@ rm -rf addons/godot-mcp && npx -y @yanhuifair/godot-mcp@latest --enable-plugin -
 
 | 版本 | 主要变化 |
 |---|---|
+| **1.13.0** | 目录瘦身：36 个合并工具从 `tools/list` 隐藏（旧名仍可调）、`GODOT_MCP_TOOLSETS` 分类裁剪、新增 `list_tool_categories`；完成 **Godot 4.8** 适配并重新实机验证（CI 同时跑 4.7 与 4.8 全量桥），新增新引擎的停靠面板能力、调试器工具改为如实上报、以及以引擎日志为准的桥门禁 |
 | **1.12.16** | `create_scene` 支持任意 `root_type`；`modify_node` 拒绝结构性键，不再写出 `type = …` |
 | **1.12.15** | 以引擎为裁判的正确性审查：smoke 用真实 Godot 加载每个产物，揪出 gradient / noise / atlas / 碰撞形状的输出损坏 |
 | **1.12.14** | 同义参数别名（`path` / `scene_path` / `file_path` / `output_path`），有歧义时从不瞎猜 |
@@ -665,6 +667,7 @@ npx @yanhuifair/godot-mcp -p . -t streamable-http --port 8080
 | 变量 | 描述 |
 |---|---|
 | `GODOT_PATH` | Godot 二进制路径（可选，自动检测） |
+| `GODOT_MCP_TOOLSETS` | 逗号分隔的分类白名单（如 `"project,scene,script + shader"`）。未启用的分类从 `tools/list` 隐藏**且**调用被拦截——隐藏别名也不例外，过滤器无法被绕过。`all` 或留空 = 全量目录。Meta/发现类工具始终保留；分类名见 `list_tool_categories`。 |
 | `GODOT_MCP_READ_ONLY` | `true` — 启用只读模式（拒绝 223 个写/副作用工具） |
 | `GODOT_MCP_TOKEN` | 鉴权令牌。HTTP：`/mcp` 与 `/sse` 始终要求令牌——未设置时会生成一次并持久化到 `<工程>/.godot/mcp_http_token`（无工程时退到 `~/.godot-mcp/http_token`），之后每次启动复用；设置它即覆盖该令牌，绑定非 loopback 地址也必须设置。插件 TCP 桥：在 9876 端口启用 `auth` 握手 |
 | `GODOT_MCP_TEST_PROJECT` | 集成测试项目路径 |
@@ -780,7 +783,7 @@ claude mcp add godot-mcp -e GODOT_PATH=/Applications/Godot.app/Contents/MacOS/Go
   -- npx -y @yanhuifair/godot-mcp -p .
 ```
 
-**第 3 步：验证。** 启动 `claude`，输入 `/mcp`。应该能看到 `godot-mcp` 显示为 **connected**，回车进去可以浏览全部 386 个工具。
+**第 3 步：验证。** 启动 `claude`，输入 `/mcp`。应该能看到 `godot-mcp` 显示为 **connected**，回车进去可以浏览全部 387 个工具。
 
 **第 4 步：第一条提示词：**
 
@@ -828,7 +831,7 @@ claude mcp remove godot-mcp  # 移除
 
 > 用 `search_tools` 找出瓦片地图相关的工具，然后告诉我这个项目里有哪些 TileSet。
 
-> **工具数量上限提醒：** Cursor 一次只会把大约 40–80 个工具发给模型，而 Godot MCP 有 386 个。请务必在规则文件里写上"先用 `search_tools`"（见[让你的 Agent 用好这些工具](#让你的-agent-用好这些工具)），否则模型会凭空编工具名。
+> **工具数量上限提醒：** Cursor 一次只会把大约 40–80 个工具发给模型，而 Godot MCP 有 387 个——也可以用 `GODOT_MCP_TOOLSETS` 在启动时按需裁剪。请务必在规则文件里写上"先用 `search_tools`"（见[让你的 Agent 用好这些工具](#让你的-agent-用好这些工具)），否则模型会凭空编工具名。
 
 ---
 
@@ -931,7 +934,7 @@ gemini mcp add godot-mcp npx -y @yanhuifair/godot-mcp -p .
 ```
 
 - `trust: true` 会跳过每次调用的确认弹窗。方便，但也意味着 AI 可以不打招呼直接写文件——想要安全网就配合 `--read-only` 一起用。
-- `includeTools` / `excludeTools` 接受工具名数组，可以只把精选的一部分工具交给模型，而不是全部 386 个。
+- `includeTools` / `excludeTools` 接受工具名数组，可以只把精选的一部分工具交给模型，而不是全部 387 个。
 
 **第 2 步：验证。** 运行 `gemini`，输入 `/mcp` 查看已连接的服务器和工具。会话外可以用 `gemini mcp list`。
 
@@ -1143,7 +1146,7 @@ Zed 把 MCP 服务器叫做 **context server**，所以字段是 `context_server
 两个 OpenCode 专有的坑：
 
 - `command` 是**一个数组**，没有单独的 `args` 字段。
-- 工具发现的 `timeout` 默认只有 **5000 毫秒**。要列出 386 个工具、外加首次冷启动 `npx` 下载，经常超时——按上面写成 `30000`，否则服务器会静默显示 0 个工具。
+- 工具发现的 `timeout` 默认只有 **5000 毫秒**。要列出 387 个工具、外加首次冷启动 `npx` 下载，经常超时——按上面写成 `30000`，否则服务器会静默显示 0 个工具。
 
 **第 2 步：验证。** 在该目录下启动 `opencode`，MCP 服务器会在启动时加载，工具名带 `godot-mcp_` 前缀。
 
@@ -1410,14 +1413,14 @@ npx -y @yanhuifair/godot-mcp -p /path/to/your/godot/project -t all --port 3000
 
 ### 让你的 Agent 用好这些工具
 
-386 个工具超出了大多数模型能同时记住的量，而且不少客户端只会把其中一部分转发给模型。花两分钟做下面两件事就能解决。
+387 个工具超出了大多数模型能同时记住的量，而且不少客户端只会把其中一部分转发给模型。花两分钟做下面两件事就能解决。
 
 **1. 在项目里放一个规则文件。** 各家 Agent 会自动读取这些文件：`AGENTS.md`（Codex、OpenCode、Cursor、Gemini CLI、Zed）、`CLAUDE.md`（Claude Code）、`.cursor/rules/*.mdc`（Cursor）、`.clinerules`（Cline / Roo Code）、`.github/copilot-instructions.md`（Copilot）。
 
 ```markdown
 ## Godot MCP
 
-本项目已接入 `godot-mcp` 服务器（386 个工具）。
+本项目已接入 `godot-mcp` 服务器（387 个工具）。
 
 - 不要凭记忆猜工具名。先用关键词调用 `search_tools`，
   例如 search_tools("tileset")、search_tools("animation")、search_tools("navmesh")。
@@ -1441,7 +1444,7 @@ npx -y @yanhuifair/godot-mcp -p /path/to/your/godot/project -t all --port 3000
 **3. 两条值得背下来的提示词：**
 
 > `get_status` —— 当前能连上什么（编辑器？运行中的游戏？），加载了多少工具。
-> `search_tools("<关键词>")` —— 直接拿到排好序的正确工具名，不用把 386 条列表塞进上下文。
+> `search_tools("<关键词>")` —— 直接拿到排好序的正确工具名，不用把 387 条列表塞进上下文。
 
 ---
 
@@ -1460,7 +1463,7 @@ npx -y @yanhuifair/godot-mcp -p /path/to/your/godot/project -t all --port 3000
 | `RUNTIME_NOT_REACHABLE` | 游戏没运行，或运行时 autoload 没注册。见[工具发现与实时游戏运行时](#工具发现与实时游戏运行时) |
 | 找不到 Godot | 在配置的 `env` 里设置 `GODOT_PATH` 指向 Godot 可执行文件 |
 | 模型总是选错工具 | 加上上面的规则文件，并明确要求它先调 `search_tools` |
-| Node.js 版本太低 | `node -v` 必须 **≥ 18** |
+| Node.js 版本太低 | `node -v` 必须 **≥ 20**（见 package.json 的 `engines`）|
 
 ---
 
@@ -1535,7 +1538,7 @@ npx -y @yanhuifair/godot-mcp -p /path/to/your/godot/project -t all --port 3000
 |---|---|
 | "以 1280x720 分辨率运行游戏并截图" | `run_project` + `capture_screenshot` |
 | "在 player.gd 第 42 行设置断点" | `editor_set_breakpoint` |
-| "单步调试并显示局部变量" | `editor_debug_step` + `editor_get_debug_variables` |
+| "冻结正在运行的游戏，然后逐帧推进" | `runtime_freeze` + `runtime_step` |
 | "停止正在运行的游戏" | `stop_project` |
 | "为 macOS 导出项目" | `export_project` |
 
@@ -1587,9 +1590,33 @@ npx @yanhuifair/godot-mcp --enable-plugin -p /path/to/your/godot/project
 
 此命令将插件安装到 `addons/godot-mcp/` 并自动在 `project.godot` 中启用。无需手动操作。
 
-### 编辑器工具（140 个）
+### 引擎版本
 
-> 这里是 MCP 侧的工具清单。插件侧实现了 **115** 个桥接命令，其中少数工具是对同一个命令的薄封装（例如 `editor_set_camera_param` → `set_node_properties`）。
+编辑器插件要求 **Godot 4.4 或更新**：`get_editor_toaster()` 和 `get_editor_undo_redo()` 是 4.4 加的，`is_multi_window_enabled()` 是 4.3 加的，而 GDScript 在**加载脚本时**就会因为引用了引擎里不存在的方法而整个加载失败，所以 4.3 及更早根本装不上插件。晚于 4.4 的调用都带了运行时判断（插件里所有引擎单例调用都静态核过），但 4.4–4.6 我们这边**没有实机跑过**；每次提交都会实机跑的是 4.7 与 4.8（`npm run check:bridge` 会启一个真实的无头编辑器，把 115 条编辑器命令和 11 条运行时命令全跑完，判定依据是引擎日志而不是返回内容）。引擎版本不够新时，工具会直说做不到，不会回一个假成功：
+
+| 起自 | 能力 |
+|---|---|
+| 4.5 | `editor_close_scene` 真的会把场景关掉。更老的引擎只能保存，并如实告知场景仍然开着。 |
+| 4.6 | `editor_get_3d_snap` 能读到吸附步长。更老的引擎返回一句说明，绝不编一个 0 出来。 |
+| 4.7 | `editor_get_unsaved_scenes`，以及 `editor_get_info` 里的 `unsaved_scenes` 字段。 |
+| 4.8 | `editor_open_dock` 可以按标题打开**任意**停靠面板：`FileSystem`、`Inspector`、`Import`、`Output`、`Debugger`、`Audio`、`Animation`、`TileSet`、`3D`、`2D`、`GridMap`、`TileMap`。4.7 及更早只能切主屏（filesystem / inspector / scene）。 |
+
+`editor_debug_step`、`editor_get_stack_trace`、`editor_get_debug_variables` 这一组**没有实现**，原因值得说准一点：`EditorInterface` 在任意 4.x 上都没有调试相关方法（4.0–4.7 的官方文档里搜不到 debug，4.8 的 extension_api 里也是零），`ScriptEditor` 的 16 个方法里也没有 `debug_step()`。唯一还开着的公开通路是用 `EditorPlugin.add_debugger_plugin()`（4.0 起就有）注册一个 `EditorDebuggerPlugin`，再通过 `EditorDebuggerSession.send_message()` 去说编辑器内部的调试协议——那套消息码没有任何一个版本把它当作公开 API 写进文档，所以这些工具宁可回一段说明，也不会假装单步过了。`editor_set_breakpoint` 现在就是有效的：脚本编辑器会记录断点，运行中的游戏会停在上面。要逐帧控制**正在运行的游戏**，用的是 `runtime_freeze` 和 `runtime_step`。
+
+**桥的配置写在 `project.godot` 里**，放在 `[godot_mcp]` 段下。段内的键是相对段名的，因此文件里写的是 `editor_port`，而代码里读的是 `godot_mcp/editor_port`：
+
+```ini
+[godot_mcp]
+
+editor_port=9876
+auth_token="shared-secret"
+```
+
+两个键都可以不写：默认端口 9876、不做鉴权，而且监听地址只在 loopback。一旦设置了 `auth_token`，每个连接都必须先完成 `auth` 握手，之后才允许执行任何命令。
+
+### 编辑器工具（140 个，可见 107）
+
+> 这里是 MCP 侧的工具清单。插件侧实现了 **115** 个桥接命令，其中少数工具是对同一个命令的薄封装（例如 `editor_set_node_properties` → `set_node_properties`）。自 v1.13.0 起，19 个按节点类型拆分的 `editor_set_*_param` 和 10 个 `editor_create_*` 已并入 `editor_set_node_properties` / `editor_add_node`——旧名称仍可作为隐藏别名调用，但不再占用客户端工具配额。
 
 **视图和选择：** `editor_get_selection` `editor_set_selection` `editor_get_open_scene` `editor_read_current_scene` `editor_get_info` `editor_get_rect` `editor_focus` `editor_show_in_filesystem` `editor_open_dock`
 
@@ -1619,7 +1646,7 @@ npx @yanhuifair/godot-mcp --enable-plugin -p /path/to/your/godot/project
 
 **相机和视口：** `editor_get_camera` `editor_set_camera` `editor_toggle_grid` `editor_toggle_snap`
 
-**其他：** `editor_get_recent_scenes` `editor_simulate_key` `editor_get_plugin_list` `editor_enable_plugin` `editor_disable_plugin` `editor_get_errors` `editor_clear_errors` `editor_health_check`
+**其他：** `editor_get_recent_scenes` `editor_simulate_key` `editor_get_plugin_list` `editor_enable_plugin` `editor_disable_plugin` `editor_health_check`
 
 ---
 
@@ -1671,12 +1698,13 @@ npx @yanhuifair/godot-mcp --enable-plugin -p /path/to/your/godot/project
 
 ### 工具发现与诊断（Meta，2 个工具）
 
-面对 386 个工具，盲目猜测名称会浪费大量 token。两个发现工具可提供帮助：
+面对 387 个工具，盲目猜测名称会浪费大量 token。三个发现工具可提供帮助：
 
 | 工具 | 描述 |
 |---|---|
 | `search_tools` | 按关键词/描述搜索所有工具以发现正确的工具名。空格分隔的词为 AND 组合；名称匹配优先级更高。 |
-| `get_status` | 系统状态/诊断：编辑器桥、实时游戏运行时桥，以及工具总数。用于排查连接问题。 |
+| `list_tool_categories` | 列出工具分类与各类可见工具数量，并说明如何通过 GODOT_MCP_TOOLSETS 为工具配额受限的客户端裁剪目录。 |
+| `get_status` | 系统状态/诊断：编辑器桥、实时游戏运行时桥、工具集过滤状态和工具总数。用于排查连接问题。 |
 
 ```
 "找处理碰撞形状的工具"  → search_tools { keyword: "collision shape" }
@@ -1702,7 +1730,7 @@ npx @yanhuifair/godot-mcp --enable-plugin -p /path/to/your/godot/project
 | `editor_get_rect` | 获取编辑器窗口尺寸 |
 | `editor_focus` | 将 Godot 编辑器窗口置于前台 |
 | `editor_show_in_filesystem` | 在文件系统面板中定位文件 |
-| `editor_open_dock` | 打开面板：filesystem、inspector、scene、output |
+| `editor_open_dock` | 按标题打开停靠面板——Godot 4.8+ 可打开任意面板，4.7 及更早只能切主屏 |
 | `editor_play` | 从编辑器运行项目 |
 | `editor_stop` | 在编辑器中停止运行 |
 | `editor_run_specific_scene` | 运行特定场景（非主场景） |
@@ -1780,14 +1808,12 @@ npx @yanhuifair/godot-mcp --enable-plugin -p /path/to/your/godot/project
 | `editor_get_plugin_list` | 列出所有已安装的编辑器插件及其启用状态 |
 | `editor_enable_plugin` | 启用指定名称的编辑器插件 |
 | `editor_disable_plugin` | 禁用指定名称的编辑器插件 |
-| `editor_get_errors` | 获取当前编辑器错误/日志列表 |
-| `editor_clear_errors` | 清除编辑器错误列表 |
 | `editor_health_check` | 检查 Godot 编辑器插件是否可达 |
 
 </details>
 
 <details>
-<summary>Scene（22 个工具）— 完整场景 CRUD + 节点 + 信号 + 变换</summary>
+<summary>Scene（22 个工具，可见 19）— 完整场景 CRUD + 节点 + 信号 + 变换</summary>
 
 | 工具 | 描述 |
 |---|---|
@@ -1805,10 +1831,7 @@ npx @yanhuifair/godot-mcp --enable-plugin -p /path/to/your/godot/project
 | `attach_script` | 将脚本附加到节点 |
 | `connect_signal` | 在节点间连接信号 |
 | `disconnect_signal` | 断开信号连接 |
-| `set_node_position` | 设置节点位置（自动检测 2D/3D） |
-| `set_node_rotation` | 设置节点旋转（2D/3D） |
-| `set_node_scale` | 设置节点缩放（2D/3D） |
-| `transform_node` | 对节点应用变换 |
+| `transform_node` | 设置节点的位置、旋转和/或缩放（自动检测 2D/3D）。原 `set_node_position` / `set_node_rotation` / `set_node_scale` 已并入此工具——旧名保留为隐藏别名，仍可调用 |
 | `set_collision_shape` | 为 CollisionShape 节点设置碰撞形状 |
 | `load_sprite` | 将纹理加载到 Sprite2D 节点上 |
 | `list_ui_nodes` | 列出 Control 派生的 UI 节点 |
@@ -1986,12 +2009,13 @@ npx @yanhuifair/godot-mcp --enable-plugin -p /path/to/your/godot/project
 </details>
 
 <details>
-<summary>Meta / Discovery（2 个工具）— 工具搜索 + 系统诊断</summary>
+<summary>Meta / Discovery（3 个工具）— 工具搜索、分类地图 + 系统诊断</summary>
 
 | 工具 | 描述 |
 |---|---|
-| `search_tools` | 按关键词/描述搜索所有工具以发现正确的工具名，避免在 350+ 个工具中盲目猜测。 |
-| `get_status` | 系统状态/诊断：编辑器桥、实时游戏运行时桥，以及工具总数。用于排查连接问题。 |
+| `search_tools` | 按关键词/描述搜索所有工具以发现正确的工具名，避免在整个工具目录中盲目猜测。 |
+| `list_tool_categories` | 列出工具分类与各类可见工具数量，并说明如何通过 GODOT_MCP_TOOLSETS 为工具配额受限的客户端裁剪目录。 |
+| `get_status` | 系统状态/诊断：编辑器桥、实时游戏运行时桥、工具集过滤状态和工具总数。用于排查连接问题。 |
 
 </details>
 
@@ -2088,6 +2112,9 @@ npm run lint         # ESLint（flat config）；`npm run lint:errors` 只看 er
 npm run test:watch   # 监听模式
 npm run check:godot  # 在真实的无头 Godot 中加载全部测试资源，校验
                      # ext_resource 路径、UID 与 SubResource 引用（需已安装 Godot）
+npm run check:bridge # 用 test/test-project 的临时副本启一个真实无头编辑器，把 115 条
+                     # 编辑器命令 + 11 条运行时命令 + 一批失败路径全跑一遍，以引擎日志判定成败
+                     # （GODOT_BIN=/path/to/Godot 指定用哪个引擎）
 ```
 
 ### CLI 选项
@@ -2096,7 +2123,7 @@ npm run check:godot  # 在真实的无头 Godot 中加载全部测试资源，�
 
 ### 技术栈
 
-- **运行时**: Node.js >= 18
+- **运行时**: Node.js >= 20
 - **语言**: TypeScript 5.5
 - **MCP SDK**: @modelcontextprotocol/sdk ^1.29
 - **Schema 验证**: Zod ^3.24
@@ -2127,22 +2154,26 @@ code --install-extension godot-mcp-<version>.vsix
 - Godot CLI 工具（`launch_editor`、`run_project`、`export_project`）需要 Godot Engine 二进制文件
 - `edit_scene` 使用对 `.tscn` 的文本操作；复杂的重构可能需要手动验证
 - 截图依赖操作系统原生的截图工具
+- 调试器单步没有实现：`EditorInterface` 在任意 4.x 上都没有调试 API，剩下那条路（`EditorDebuggerPlugin` 加 `EditorDebuggerSession.send_message()`）说的是编辑器内部、没有文档的协议。断点是真能设的；要逐帧控制**正在运行的游戏**，用 `runtime_freeze` / `runtime_step`
 
 ---
 
 ## 常见问题
 
 **必须一直开着 Godot 吗？**
-不需要。所有基于文件的工具——场景、资源、脚本、着色器、项目设置——都使用原生解析器直接读写磁盘文件，瞬时完成。只有实时编辑器工具（123 个）和实时游戏运行时工具（11 个）需要 Godot 运行，而且服务器可以自动帮你启动。
+不需要。所有基于文件的工具——场景、资源、脚本、着色器、项目设置——都使用原生解析器直接读写磁盘文件，瞬时完成。只有实时编辑器工具（140 个）和实时游戏运行时工具（11 个）需要 Godot 运行，而且服务器可以自动帮你启动。
 
 **支持 Godot 3 吗？**
 不支持，仅支持 **Godot 4.x**。Godot 3 的文件格式与编辑器 API 差异过大，无法干净地兼容。
 
+**需要哪一个 Godot 4.x 版本？**
+编辑器插件需要 4.4 或更新（只读文件的那批工具根本不需要引擎）。4.4–4.6 只过了静态版本守卫、我们没有启动过；每次提交都会拿 4.7 和 4.8 实机跑一遍桥；另有几项能力要更新的引擎：关闭场景要 4.5、未保存场景列表要 4.7、打开任意停靠面板要 4.8。引擎版本不够时工具会直说什么做不到，而不是回一个假成功——见[引擎版本](#引擎版本)。
+
 **支持哪些 AI 客户端？**
 任何兼容 MCP 的客户端。已验证：Claude Desktop、Claude Code、Cursor、VS Code（Copilot）、Windsurf、Codex、Cline、Roo Code、Aider、Cody、Goose、Continue。
 
-**AI 怎么从 386 个工具里挑对的那个？**
-用 `search_tools`——它按关键词对工具名和描述排序检索，AI 无需把 386 个 schema 全塞进上下文就能找到 `add_audio_bus_effect` 这样的工具。`get_status` 则报告当前哪些子系统（编辑器桥、游戏运行时）可达。
+**AI 怎么从 387 个工具里挑对的那个？**
+用 `search_tools`——它按关键词对工具名和描述排序检索，AI 无需把 387 个 schema 全塞进上下文就能找到 `add_audio_bus_effect` 这样的工具。`get_status` 则报告当前哪些子系统（编辑器桥、游戏运行时）可达。
 
 **运行时工具和编辑器工具有什么区别？**
 编辑器工具与 Godot **编辑器**通信；运行时工具通过 `127.0.0.1:9877` 上的轻量 autoload 与**正在运行的游戏**通信。正因如此才能冻结游戏、精确步进指定帧数、并截取某个精确的玩法瞬间。

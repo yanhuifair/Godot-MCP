@@ -19,6 +19,13 @@ export interface ToolRegistration {
   readOnly?: boolean; // for future READ_ONLY_MODE support
   /** 分组名，由 registry.setCategory() 在注册时自动打上，供 search_tools / list_tool_categories 使用。 */
   category?: string;
+  /**
+   * 从 tools/list 中隐藏，但 calls 仍会路由到该 handler。
+   * 用于 v1.13.0 合并掉的纯别名工具（editor_set_*_param → editor_set_node_properties、
+   * editor_create_* → editor_add_node、set_node_position/rotation/scale → transform_node）：
+   * 老客户端按旧名调用依然工作，新客户端不再在工具目录里看到重复条目。
+   */
+  hidden?: boolean;
 }
 
 /**
@@ -131,6 +138,66 @@ export function isWriteTool(name: string): boolean {
   return WRITE_TOOLS.has(name);
 }
 
+/**
+ * GODOT_MCP_TOOLSETS 解析出的启用分类集合；null = 不过滤（全部启用）。
+ *
+ * 386 个工具全量广播到 tools/list 会撑爆弱客户端的 tool budget，也拉低模型
+ * 选对工具的概率。按分类白名单裁剪让用户自己决定暴露哪些子系统：
+ * 值来自注册表 category 名，大小写不敏感、下划线/空格通用，
+ * `all` / `*` 恢复全量。别名与未分类工具（Meta）始终保留，否则按旧名调用
+ * 的兼容路径和发现入口本身会被裁掉。
+ *
+ * 在 registerAllTools 注册**之前**解析一次：此时还没有分类名可供匹配，
+ * 非法值只能打印警告（而不是静默裁掉一切）。
+ */
+let _enabledCategories: Set<string> | null = null;
+let _toolsetsWarned = false;
+
+/** 归一化分类名：小写、连续空白折叠为单个下划线。 */
+function normalizeCategory(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, '_');
+}
+
+/** 解析 GODOT_MCP_TOOLSETS；注册前调用，非法条目打印警告并忽略。 */
+export function initToolsetFilter(env?: NodeJS.ProcessEnv): void {
+  const raw = (env ?? process.env).GODOT_MCP_TOOLSETS;
+  if (!raw || !raw.trim()) {
+    _enabledCategories = null;
+    return;
+  }
+  const names = raw.split(',').map((s) => normalizeCategory(s)).filter(Boolean);
+  const set = new Set<string>();
+  for (const n of names) {
+    if (n === 'all' || n === '*') {
+      _enabledCategories = null;
+      return;
+    }
+    if (!/^[a-z0-9#/().+_-]+$/.test(n)) {
+      if (!_toolsetsWarned) {
+        console.error(`[Godot MCP] GODOT_MCP_TOOLSETS: ignoring invalid entry "${n}" (expected toolset/category names from list_tool_categories, or "all").`);
+        _toolsetsWarned = true;
+      }
+      continue;
+    }
+    set.add(n);
+  }
+  _enabledCategories = set.size ? set : null;
+}
+
+/** 该分类是否被 GODOT_MCP_TOOLSETS 允许。null 过滤器 = 全部允许。 */
+export function isCategoryEnabled(category?: string): boolean {
+  if (!_enabledCategories) return true;
+  // Meta / 未分类永远保留：裁掉 search_tools / list_tool_categories / get_status
+  // 等于让用户失去发现剩余工具的入口。
+  if (!category || category === 'Uncategorized' || category === 'Meta / Introspection') return true;
+  return _enabledCategories.has(normalizeCategory(category));
+}
+
+/** 当前裁剪配置的说明（get_status 报告用）；未启用裁剪时为 null。 */
+export function toolsetFilterSummary(): string[] | null {
+  return _enabledCategories ? [..._enabledCategories] : null;
+}
+
 // ---- Global registry singleton ----
 // Set once at startup by registerAllTools so meta/discovery tools can search
 // the full tool catalog without threading the registry instance through every
@@ -203,21 +270,49 @@ export class ToolRegistry {
     this.tools.set(tool.name, { category: this.currentCategory, ...tool });
   }
 
-  /** Get all tool definitions (for list_tools). 只读模式下过滤掉写工具。 */
+  /** Get all tool definitions (for list_tools). 只读模式下已过滤写工具，
+   *  别名（hidden）与 GODOT_MCP_TOOLSETS 未启用的分类从目录中隐藏。 */
   list(): ToolRegistration[] {
     return [...this.tools.values()]
+      .filter(t => !t.hidden)
       .filter(t => !this.readOnly || !isWriteTool(t.name))
+      .filter(t => isCategoryEnabled(t.category))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /** Find a tool by name */
+  /** 含 hidden 别名的全量注册数（文档一致性测试用）。 */
+  get registeredCount(): number {
+    return this.tools.size;
+  }
+
+  /** 全量注册工具（含 hidden 别名），不做 read-only / toolset 过滤。测试与诊断用。 */
+  listAll(): ToolRegistration[] {
+    return [...this.tools.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** Find a tool by name. hidden 别名同样可调用（兼容路径）。
+   *  注意：这里不做 toolset 过滤——被裁分类的调用由 server 的
+   *  canCall() 统一拒绝，否则 hidden 别名会绕过过滤器复活。 */
   find(name: string): ToolRegistration | undefined {
     return this.tools.get(name);
   }
 
-  /** 是否允许调用该工具（read-only 模式下写工具被拒绝） */
+  /** 工具是否注册过（含 hidden 别名与被裁分类），用于给出更精确的错误提示。 */
+  isRegistered(name: string): boolean {
+    return this.tools.has(name);
+  }
+
+  /** 该调用名是否被 GODOT_MCP_TOOLSETS 过滤器拒绝（含 hidden 别名，防绕过）。 */
+  isBlockedByToolset(name: string): boolean {
+    const t = this.tools.get(name);
+    return !!t && !isCategoryEnabled(t.category);
+  }
+
+  /** 是否允许调用：read-only 拒写工具；toolset 裁剪拒被隐藏分类（含别名）。 */
   canCall(name: string): boolean {
-    return !this.readOnly || !isWriteTool(name);
+    if (this.readOnly && isWriteTool(name)) return false;
+    if (this.isBlockedByToolset(name)) return false;
+    return true;
   }
 
   /** Is the registry empty? */

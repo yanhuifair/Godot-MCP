@@ -20,6 +20,7 @@ import {
 } from '../utils/godot_cli.js';
 import { sendEditorCommand } from './editor_bridge.js';
 import { resolveProjectPath, isPathWithin, warnSkippedPath } from '../utils/file_utils.js';
+import { parseEngineVersion, formatEngineVersion, versionAtLeast, VALIDATED_ENGINE } from '../utils/engine_version.js';
 import fs from 'node:fs';
 import pathMod from 'node:path';
 
@@ -70,18 +71,32 @@ export async function handleGetGodotVersion(): Promise<ToolResult> {
     }
 
     const info = await getGodotVersion(binaryPath);
+    // --version 的形状不是稳定的：4.7.1 是 "4.7.1.stable.official.<hash>"，
+    // 4.8 是 "4.8.stable.official.<hash>"（稳定版不再补 patch，下载页也只有
+    // 4.8-stable）。所以任何按前三段取号的写法在 4.8 上都会把 patch 读成 "stable"。
+    const parsed = parseEngineVersion(info.version);
     const lines = [
-      `Godot Version: ${info.version}`,
+      `Godot Version: ${parsed ? formatEngineVersion(parsed) : info.version}`,
+      parsed ? `Release:       ${parsed.status || 'unknown'}${parsed.patch === null ? ' (the engine does not report a patch level)' : ''}` : '',
       `Binary Path: ${info.path}`,
       `Platform: ${info.platform}`,
-    ];
+    ].filter((l) => l !== '');
 
-    // Warn if Godot 3.x is detected (not supported)
-    const majorMatch = info.version.match(/^(\d+)\./);
-    if (majorMatch && parseInt(majorMatch[1], 10) < 4) {
-      lines.push('');
-      lines.push('⚠️  WARNING: Godot 3.x detected. This MCP server only supports Godot 4.x.');
-      lines.push('    Please install Godot 4.x from https://godotengine.org/download');
+    if (parsed) {
+      if (!versionAtLeast(parsed, '4.0')) {
+        lines.push('');
+        lines.push('⚠️  WARNING: Godot 3.x detected. This MCP server only supports Godot 4.x.');
+        lines.push('    Please install Godot 4.x from https://godotengine.org/download');
+      } else if (!versionAtLeast(parsed, VALIDATED_ENGINE)) {
+        lines.push('');
+        lines.push(`Note: Godot ${formatEngineVersion(parsed)} is older than the ${VALIDATED_ENGINE} this server is validated against.`);
+        lines.push('    Everything 4.x has always supported works; engine features added after ' + VALIDATED_ENGINE);
+        lines.push('    are detected at runtime and fall back with an explicit message instead of failing.');
+      } else if (parsed.major > 4 || (parsed.major === 4 && parsed.minor > Number(VALIDATED_ENGINE.split('.')[1]))) {
+        lines.push('');
+        lines.push(`Note: Godot ${formatEngineVersion(parsed)} is newer than the ${VALIDATED_ENGINE} this server is validated against.`);
+        lines.push('    If a tool behaves differently on this version, that is a bug worth reporting.');
+      }
     }
 
     return {

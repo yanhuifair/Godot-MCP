@@ -197,8 +197,8 @@ import {
 
 // Meta / Discovery / Diagnostics tools
 import {
-  handleSearchTools, handleGetStatus,
-  searchToolsSchema, getStatusSchema,
+  handleSearchTools, handleGetStatus, handleListToolCategories,
+  searchToolsSchema, getStatusSchema, listToolCategoriesSchema,
 } from './meta.js';
 
 // Live Game Runtime tools (control the running game via the runtime_bridge autoload)
@@ -426,7 +426,7 @@ export function registerAllTools(registry: ToolRegistry): void {
   registry.register({ name: 'remove_input_action', description: 'Remove an input action.', schema: removeInputActionSchema, handler: handleRemoveInputAction });
   registry.register({ name: 'add_input_binding', description: 'Add key/mouse/joypad binding to action.', schema: addInputBindingSchema, handler: handleAddInputBinding });
 
-  // Scene (22)
+  // Scene (22 registered, 19 visible)
   registry.setCategory('Scene');
   registry.register({ name: 'read_scene', description: 'Read a .tscn scene file.', schema: readSceneSchema, handler: handleReadScene });
   registry.register({ name: 'create_scene', description: 'Create a new scene from template.', schema: createSceneSchema, handler: handleCreateScene });
@@ -437,10 +437,10 @@ export function registerAllTools(registry: ToolRegistry): void {
   registry.register({ name: 'clone_node', description: 'Deep-clone a node in a scene.', schema: cloneNodeSchema, handler: handleCloneNode });
   registry.register({ name: 'connect_signal', description: 'Connect a signal between nodes.', schema: connectSignalSchema, handler: handleConnectSignal });
   registry.register({ name: 'disconnect_signal', description: 'Disconnect a signal.', schema: disconnectSignalSchema, handler: handleDisconnectSignal });
-  registry.register({ name: 'set_node_position', description: 'Set node position (2D/3D auto-detect).', schema: setNodePositionSchema, handler: handleSetNodePosition });
-  registry.register({ name: 'set_node_rotation', description: 'Set node rotation (2D/3D).', schema: setNodeRotationSchema, handler: handleSetNodeRotation });
-  registry.register({ name: 'set_node_scale', description: 'Set node scale (2D/3D).', schema: setNodeScaleSchema, handler: handleSetNodeScale });
-  registry.register({ name: 'transform_node', description: 'Apply a combined transform (position, rotation, scale) to a node in a scene.', schema: transformNodeSchema, handler: handleTransformNode });
+  registry.register({ name: 'set_node_position', description: 'Set node position (2D/3D auto-detect).', schema: setNodePositionSchema, handler: handleSetNodePosition, hidden: true });
+  registry.register({ name: 'set_node_rotation', description: 'Set node rotation (2D/3D).', schema: setNodeRotationSchema, handler: handleSetNodeRotation, hidden: true });
+  registry.register({ name: 'set_node_scale', description: 'Set node scale (2D/3D).', schema: setNodeScaleSchema, handler: handleSetNodeScale, hidden: true });
+  registry.register({ name: 'transform_node', description: "Set a node's position, rotation and/or scale in a scene (2D/3D auto-detect; replaces set_node_position/rotation/scale).", schema: transformNodeSchema, handler: handleTransformNode });
   registry.register({ name: 'list_scenes', description: 'List all .tscn scene files.', schema: listScenesSchema, handler: handleListScenes });
   registry.register({ name: 'scene_dependency_graph', description: 'Analyze inter-scene dependencies.', schema: sceneDependencyGraphSchema, handler: (root) => handleSceneDependencyGraph(root) });
   registry.register({ name: 'find_nodes_in_scenes', description: 'Search nodes across scenes by type/property.', schema: findNodesInScenesSchema, handler: handleFindNodesInScenes });
@@ -498,7 +498,7 @@ export function registerAllTools(registry: ToolRegistry): void {
   registry.register({ name: 'is_editor_running', description: 'Check if Godot editor is running.', schema: isEditorRunningSchema, handler: () => handleIsEditorRunning() });
   registry.register({ name: 'list_projects', description: 'Scan directory for Godot projects.', schema: listProjectsSchema, handler: handleListProjects });
 
-  // Editor (140)
+  // Editor (140 registered, 107 visible: 29 merged into set_node_properties/add_node, 4 retired — all callable as hidden aliases)
   registry.setCategory('Editor');
   registry.register({ name: 'editor_get_selection', description: 'Get selected nodes in editor.', schema: editorGetSelectionSchema, handler: () => handleEditorGetSelection() });
   registry.register({ name: 'editor_set_selection', description: 'Select node in editor.', schema: editorSetSelectionSchema, handler: (_, args) => handleEditorSetSelection(args) });
@@ -529,7 +529,7 @@ export function registerAllTools(registry: ToolRegistry): void {
   registry.register({ name: 'editor_get_breakpoints', description: 'List all breakpoints.', schema: editorGetBreakpointsSchema, handler: () => handleEditorGetBreakpoints() });
   registry.register({ name: 'editor_save_all', description: 'Save all open scenes.', schema: editorSaveAllSchema, handler: () => handleEditorSaveAll() });
   registry.register({ name: 'editor_focus', description: 'Bring the Godot editor window to the foreground.', schema: editorFocusSchema, handler: () => handleEditorFocus() });
-  registry.register({ name: 'editor_open_dock', description: 'Open a dock: filesystem, inspector, scene, output.', schema: editorOpenDockSchema, handler: (_, args) => handleEditorOpenDock(args) });
+  registry.register({ name: 'editor_open_dock', description: 'Open an editor dock. Godot 4.8+ opens any dock by title (FileSystem, Inspector, Import, Output, Debugger, Audio, Animation, TileSet, 3D, 2D, GridMap, TileMap); 4.7 and older can only switch the main screens (filesystem, inspector, scene).', schema: editorOpenDockSchema, handler: (_, args) => handleEditorOpenDock(args) });
   registry.register({ name: 'editor_list_filesystem', description: 'List files and directories in the editor filesystem.', schema: editorListFilesystemSchema, handler: (_, args) => handleEditorListFilesystem(args) });
   registry.register({ name: 'editor_health_check', description: 'Check if the Godot editor plugin is reachable.', schema: editorHealthCheckSchema, handler: () => handleEditorHealthCheck() });
   registry.register({ name: 'editor_delete_selected', description: 'Delete currently selected nodes.', schema: editorDeleteSelectedSchema, handler: () => handleEditorDeleteSelected() });
@@ -538,12 +538,18 @@ export function registerAllTools(registry: ToolRegistry): void {
   registry.register({ name: 'editor_create_scene', description: 'Create and open a new scene in the editor.', schema: editorCreateSceneSchema, handler: (_, args) => handleEditorCreateScene(args) });
   registry.register({ name: 'editor_instantiate_scene', description: 'Instantiate a PackedScene into the current scene.', schema: editorInstantiateSceneSchema, handler: (_, args) => handleEditorInstantiateScene(args) });
   registry.register({ name: 'editor_set_main_scene', description: 'Set the project main scene.', schema: editorSetMainSceneSchema, handler: (_, args) => handleEditorSetMainScene(args) });
-  registry.register({ name: 'editor_debug_continue', description: 'Resume execution in debugger.', schema: editorDebugContinueSchema, handler: () => handleEditorDebugContinue() });
-  registry.register({ name: 'editor_debug_step', description: 'Step into next line in debugger.', schema: editorDebugStepSchema, handler: () => handleEditorDebugStep() });
-  registry.register({ name: 'editor_debug_step_over', description: 'Step over current line in debugger.', schema: editorDebugStepOverSchema, handler: () => handleEditorDebugStepOver() });
-  registry.register({ name: 'editor_debug_break', description: 'Stop execution (break) in debugger.', schema: editorDebugBreakSchema, handler: () => handleEditorDebugBreak() });
-  registry.register({ name: 'editor_get_stack_trace', description: 'Get current call stack from debugger.', schema: editorGetStackTraceSchema, handler: () => handleEditorGetStackTrace() });
-  registry.register({ name: 'editor_get_debug_variables', description: 'Get local variables from debugger.', schema: editorGetDebugVariablesSchema, handler: () => handleEditorGetDebugVariables() });
+  // 这 5 条不是"暂时没实现"，是 Godot 4 根本不开放：调试会话由编辑器内部的
+  // EditorDebugger 驱动，EditorInterface 只有 play/stop，ScriptEditor 从 4.0 到 4.8
+  // 都没有 debug_step()/get_debugger()（两个版本的 extension_api 完全一致）。插件现在
+  // 如实返回错误而不是回 ok:true，描述也得照实写 —— 否则客户端照着描述调用，
+  // 只会拿到一次假成功。断点（editor_set_breakpoint）是真能用的；
+  // 跑起来的游戏用 runtime_freeze / runtime_step 控制。
+  registry.register({ name: 'editor_debug_continue', description: 'Not implemented: EditorInterface has no debugger API in Godot 4.0-4.8, so a plugin cannot resume a debug session. Breakpoints do work; use runtime_freeze/runtime_step to control the running game.', schema: editorDebugContinueSchema, handler: () => handleEditorDebugContinue() });
+  registry.register({ name: 'editor_debug_step', description: 'Not implemented: EditorInterface exposes no step-into in Godot 4.0-4.8. Stepping needs an EditorDebuggerPlugin driven over the internal debug protocol of the editor. Use runtime_step to advance the running game one frame.', schema: editorDebugStepSchema, handler: () => handleEditorDebugStep() });
+  registry.register({ name: 'editor_debug_step_over', description: 'Not implemented: EditorInterface exposes no step-over in Godot 4.0-4.8. Stepping needs an EditorDebuggerPlugin driven over the internal debug protocol of the editor. Use runtime_step to advance the running game one frame.', schema: editorDebugStepOverSchema, handler: () => handleEditorDebugStepOver() });
+  registry.register({ name: 'editor_debug_break', description: 'Not implemented: the running game is a separate process that EditorInterface cannot pause. Use runtime_freeze to freeze it, or editor_stop_project to stop playing.', schema: editorDebugBreakSchema, handler: () => handleEditorDebugBreak() });
+  registry.register({ name: 'editor_get_stack_trace', description: 'Not implemented: the debugger call stack is not reachable through EditorInterface in Godot 4.0-4.8. Use editor_get_editor_output to read what the running game printed.', schema: editorGetStackTraceSchema, handler: () => handleEditorGetStackTrace() });
+  registry.register({ name: 'editor_get_debug_variables', description: 'Not implemented: debugger locals are not reachable through EditorInterface in Godot 4.0-4.8. Use runtime_get_node to read live game properties instead.', schema: editorGetDebugVariablesSchema, handler: () => handleEditorGetDebugVariables() });
   registry.register({ name: 'editor_evaluate_expression', description: 'Evaluate a GDScript expression in debugger/editor context.', schema: editorEvaluateExpressionSchema, handler: (_, args) => handleEditorEvaluateExpression(args) });
   registry.register({ name: 'editor_get_editor_setting', description: 'Read an editor preference value.', schema: editorGetEditorSettingSchema, handler: (_, args) => handleEditorGetEditorSetting(args) });
   registry.register({ name: 'editor_set_editor_setting', description: 'Set an editor preference.', schema: editorSetEditorSettingSchema, handler: (_, args) => handleEditorSetEditorSetting(args) });
@@ -564,8 +570,8 @@ export function registerAllTools(registry: ToolRegistry): void {
   registry.register({ name: 'editor_get_method_list', description: 'List all methods of a Godot class.', schema: editorGetMethodListSchema, handler: (_, args) => handleEditorGetMethodList(args) });
   registry.register({ name: 'editor_get_class_properties', description: 'List all editor-visible properties of a class.', schema: editorGetClassPropertyListSchema, handler: (_, args) => handleEditorGetClassPropertyList(args) });
   registry.register({ name: 'editor_get_class_signals', description: 'List all signals of a Godot class.', schema: editorGetClassSignalListSchema, handler: (_, args) => handleEditorGetClassSignalList(args) });
-  registry.register({ name: 'editor_get_class_doc', description: 'Open Godot documentation for a class in browser.', schema: editorGetClassDocSchema, handler: (_, args) => handleEditorGetClassDoc(args) });
-  registry.register({ name: 'editor_search_help', description: 'Search Godot documentation in browser.', schema: editorSearchHelpSchema, handler: (_, args) => handleEditorSearchHelp(args) });
+  registry.register({ name: 'editor_get_class_doc', description: 'Open Godot documentation for a class in browser.', schema: editorGetClassDocSchema, handler: (_, args) => handleEditorGetClassDoc(args) , hidden: true });
+  registry.register({ name: 'editor_search_help', description: 'Search Godot documentation in browser.', schema: editorSearchHelpSchema, handler: (_, args) => handleEditorSearchHelp(args) , hidden: true });
   registry.register({ name: 'editor_create_folder', description: 'Create a directory in the project via editor filesystem.', schema: editorCreateFolderSchema, handler: (_, args) => handleEditorCreateFolder(args) });
   registry.register({ name: 'editor_delete_asset', description: 'Delete a file or folder via editor.', schema: editorDeleteAssetSchema, handler: (_, args) => handleEditorDeleteAsset(args) });
   registry.register({ name: 'editor_rename_asset', description: 'Rename a file via editor filesystem.', schema: editorRenameAssetSchema, handler: (_, args) => handleEditorRenameAsset(args) });
@@ -581,8 +587,8 @@ export function registerAllTools(registry: ToolRegistry): void {
   registry.register({ name: 'editor_get_input_map', description: 'Read the Input Map via editor API.', schema: editorGetInputMapSchema, handler: () => handleEditorGetInputMap() });
   registry.register({ name: 'editor_add_input_action', description: 'Add an input action via editor API.', schema: editorAddInputActionSchema, handler: (_, args) => handleEditorAddInputAction(args) });
   registry.register({ name: 'editor_remove_input_action', description: 'Remove an input action via editor API.', schema: editorRemoveInputActionSchema, handler: (_, args) => handleEditorRemoveInputAction(args) });
-  registry.register({ name: 'editor_get_errors', description: "Read the bridge error-capture buffer. NOTE: the editor console is NOT intercepted, so an empty result does not mean 'no errors' — use validate_script / read_game_log / monitor_output instead.", schema: editorGetErrorListSchema, handler: () => handleEditorGetErrorList() });
-  registry.register({ name: 'editor_clear_errors', description: "Clear the bridge error-capture buffer (always empty). Does not clear the editor console, which the plugin cannot read.", schema: editorClearErrorsSchema, handler: () => handleEditorClearErrors() });
+  registry.register({ name: 'editor_get_errors', description: "Read the bridge error-capture buffer. NOTE: the editor console is NOT intercepted, so an empty result does not mean 'no errors' — use validate_script / read_game_log / monitor_output instead.", schema: editorGetErrorListSchema, handler: () => handleEditorGetErrorList() , hidden: true });
+  registry.register({ name: 'editor_clear_errors', description: "Clear the bridge error-capture buffer (always empty). Does not clear the editor console, which the plugin cannot read.", schema: editorClearErrorsSchema, handler: () => handleEditorClearErrors() , hidden: true });
   registry.register({ name: 'editor_reimport_asset', description: 'Force reimport of an asset.', schema: editorReimportAssetSchema, handler: (_, args) => handleEditorReimportAsset(args) });
   registry.register({ name: 'editor_bake_lightmaps', description: 'Trigger lightmap baking.', schema: editorBakeLightmapsSchema, handler: () => handleEditorBakeLightmaps() });
   registry.register({ name: 'editor_bake_navigation', description: 'Bake navigation meshes for all NavigationRegion nodes in current scene.', schema: editorBakeNavigationSchema, handler: () => handleEditorBakeNavigation() });
@@ -597,40 +603,40 @@ export function registerAllTools(registry: ToolRegistry): void {
   registry.register({ name: 'editor_pause', description: 'Pause the editor scene tree (note: only affects the editor tree, not a separately running game).', schema: editorPauseSchema, handler: () => handleEditorPause() });
   registry.register({ name: 'editor_unpause', description: 'Resume the editor scene tree from pause.', schema: editorUnpauseSchema, handler: () => handleEditorUnpause() });
 
-  // Editor — Node property setters (reuse set_node_properties)
-  registry.register({ name: 'editor_set_character_body_param', description: 'Set a property on a CharacterBody node in the open scene.', schema: editorSetCharacterBodyParamSchema, handler: (_, args) => handleEditorSetCharacterBodyParam(args) });
-  registry.register({ name: 'editor_set_animated_sprite_param', description: 'Set a property on an AnimatedSprite node in the open scene.', schema: editorSetAnimatedSpriteParamSchema, handler: (_, args) => handleEditorSetAnimatedSpriteParam(args) });
-  registry.register({ name: 'editor_set_audio_player_param', description: 'Set a property on an AudioStreamPlayer node in the open scene.', schema: editorSetAudioPlayerParamSchema, handler: (_, args) => handleEditorSetAudioPlayerParam(args) });
-  registry.register({ name: 'editor_set_video_player_param', description: 'Set a property on a VideoStreamPlayer node in the open scene.', schema: editorSetVideoPlayerParamSchema, handler: (_, args) => handleEditorSetVideoPlayerParam(args) });
-  registry.register({ name: 'editor_set_parallax_param', description: 'Set a property on a ParallaxBackground node in the open scene.', schema: editorSetParallaxParamSchema, handler: (_, args) => handleEditorSetParallaxParam(args) });
-  registry.register({ name: 'editor_set_rich_text_param', description: 'Set a property on a RichTextLabel node in the open scene.', schema: editorSetRichTextParamSchema, handler: (_, args) => handleEditorSetRichTextParam(args) });
-  registry.register({ name: 'editor_set_container_param', description: 'Set a property on a Container node in the open scene.', schema: editorSetContainerParamSchema, handler: (_, args) => handleEditorSetContainerParam(args) });
-  registry.register({ name: 'editor_set_tab_container_param', description: 'Set a property on a TabContainer/TabBar node in the open scene.', schema: editorSetTabContainerParamSchema, handler: (_, args) => handleEditorSetTabContainerParam(args) });
-  registry.register({ name: 'editor_set_camera_param', description: 'Set a property on a Camera node in the open scene.', schema: editorSetCameraParamSchema, handler: (_, args) => handleEditorSetCameraParam(args) });
-  registry.register({ name: 'editor_set_particles_param', description: 'Set a property on a particle system node in the open scene.', schema: editorSetParticlesParamSchema, handler: (_, args) => handleEditorSetParticlesParam(args) });
-  registry.register({ name: 'editor_set_viewport_param', description: 'Set a property on a Viewport node in the open scene.', schema: editorSetViewportParamSchema, handler: (_, args) => handleEditorSetViewportParam(args) });
-  registry.register({ name: 'editor_set_area_param', description: 'Set a property on an Area2D/3D node in the open scene.', schema: editorSetAreaParamSchema, handler: (_, args) => handleEditorSetAreaParam(args) });
-  registry.register({ name: 'editor_set_decal_param', description: 'Set a property on a Decal node in the open scene.', schema: editorSetDecalParamSchema, handler: (_, args) => handleEditorSetDecalParam(args) });
-  registry.register({ name: 'editor_set_occluder_param', description: 'Set a property on an Occluder node in the open scene.', schema: editorSetOccluderParamSchema, handler: (_, args) => handleEditorSetOccluderParam(args) });
-  registry.register({ name: 'editor_set_marker_param', description: 'Set a property on a Marker node in the open scene.', schema: editorSetMarkerParamSchema, handler: (_, args) => handleEditorSetMarkerParam(args) });
-  registry.register({ name: 'editor_set_soft_body_param', description: 'Set a property on a SoftBody3D node in the open scene.', schema: editorSetSoftBodyParamSchema, handler: (_, args) => handleEditorSetSoftBodyParam(args) });
-  registry.register({ name: 'editor_set_audio_listener_param', description: 'Set a property on an AudioListener node in the open scene.', schema: editorSetAudioListenerParamSchema, handler: (_, args) => handleEditorSetAudioListenerParam(args) });
-  registry.register({ name: 'editor_set_multiplayer_spawner_param', description: 'Set a property on a MultiplayerSpawner3D node in the open scene.', schema: editorSetMultiplayerSpawnerParamSchema, handler: (_, args) => handleEditorSetMultiplayerSpawnerParam(args) });
-  registry.register({ name: 'editor_set_multiplayer_synchronizer_param', description: 'Set a property on a MultiplayerSynchronizer3D node in the open scene.', schema: editorSetMultiplayerSynchronizerParamSchema, handler: (_, args) => handleEditorSetMultiplayerSynchronizerParam(args) });
+  // Editor — Node property setters (v1.13.0: folded into editor_set_node_properties; hidden aliases, still callable)
+  registry.register({ name: 'editor_set_character_body_param', description: 'Set a property on a CharacterBody node in the open scene.', schema: editorSetCharacterBodyParamSchema, handler: (_, args) => handleEditorSetCharacterBodyParam(args), hidden: true });
+  registry.register({ name: 'editor_set_animated_sprite_param', description: 'Set a property on an AnimatedSprite node in the open scene.', schema: editorSetAnimatedSpriteParamSchema, handler: (_, args) => handleEditorSetAnimatedSpriteParam(args), hidden: true });
+  registry.register({ name: 'editor_set_audio_player_param', description: 'Set a property on an AudioStreamPlayer node in the open scene.', schema: editorSetAudioPlayerParamSchema, handler: (_, args) => handleEditorSetAudioPlayerParam(args), hidden: true });
+  registry.register({ name: 'editor_set_video_player_param', description: 'Set a property on a VideoStreamPlayer node in the open scene.', schema: editorSetVideoPlayerParamSchema, handler: (_, args) => handleEditorSetVideoPlayerParam(args), hidden: true });
+  registry.register({ name: 'editor_set_parallax_param', description: 'Set a property on a ParallaxBackground node in the open scene.', schema: editorSetParallaxParamSchema, handler: (_, args) => handleEditorSetParallaxParam(args), hidden: true });
+  registry.register({ name: 'editor_set_rich_text_param', description: 'Set a property on a RichTextLabel node in the open scene.', schema: editorSetRichTextParamSchema, handler: (_, args) => handleEditorSetRichTextParam(args), hidden: true });
+  registry.register({ name: 'editor_set_container_param', description: 'Set a property on a Container node in the open scene.', schema: editorSetContainerParamSchema, handler: (_, args) => handleEditorSetContainerParam(args), hidden: true });
+  registry.register({ name: 'editor_set_tab_container_param', description: 'Set a property on a TabContainer/TabBar node in the open scene.', schema: editorSetTabContainerParamSchema, handler: (_, args) => handleEditorSetTabContainerParam(args), hidden: true });
+  registry.register({ name: 'editor_set_camera_param', description: 'Set a property on a Camera node in the open scene.', schema: editorSetCameraParamSchema, handler: (_, args) => handleEditorSetCameraParam(args), hidden: true });
+  registry.register({ name: 'editor_set_particles_param', description: 'Set a property on a particle system node in the open scene.', schema: editorSetParticlesParamSchema, handler: (_, args) => handleEditorSetParticlesParam(args), hidden: true });
+  registry.register({ name: 'editor_set_viewport_param', description: 'Set a property on a Viewport node in the open scene.', schema: editorSetViewportParamSchema, handler: (_, args) => handleEditorSetViewportParam(args), hidden: true });
+  registry.register({ name: 'editor_set_area_param', description: 'Set a property on an Area2D/3D node in the open scene.', schema: editorSetAreaParamSchema, handler: (_, args) => handleEditorSetAreaParam(args), hidden: true });
+  registry.register({ name: 'editor_set_decal_param', description: 'Set a property on a Decal node in the open scene.', schema: editorSetDecalParamSchema, handler: (_, args) => handleEditorSetDecalParam(args), hidden: true });
+  registry.register({ name: 'editor_set_occluder_param', description: 'Set a property on an Occluder node in the open scene.', schema: editorSetOccluderParamSchema, handler: (_, args) => handleEditorSetOccluderParam(args), hidden: true });
+  registry.register({ name: 'editor_set_marker_param', description: 'Set a property on a Marker node in the open scene.', schema: editorSetMarkerParamSchema, handler: (_, args) => handleEditorSetMarkerParam(args), hidden: true });
+  registry.register({ name: 'editor_set_soft_body_param', description: 'Set a property on a SoftBody3D node in the open scene.', schema: editorSetSoftBodyParamSchema, handler: (_, args) => handleEditorSetSoftBodyParam(args), hidden: true });
+  registry.register({ name: 'editor_set_audio_listener_param', description: 'Set a property on an AudioListener node in the open scene.', schema: editorSetAudioListenerParamSchema, handler: (_, args) => handleEditorSetAudioListenerParam(args), hidden: true });
+  registry.register({ name: 'editor_set_multiplayer_spawner_param', description: 'Set a property on a MultiplayerSpawner3D node in the open scene.', schema: editorSetMultiplayerSpawnerParamSchema, handler: (_, args) => handleEditorSetMultiplayerSpawnerParam(args), hidden: true });
+  registry.register({ name: 'editor_set_multiplayer_synchronizer_param', description: 'Set a property on a MultiplayerSynchronizer3D node in the open scene.', schema: editorSetMultiplayerSynchronizerParamSchema, handler: (_, args) => handleEditorSetMultiplayerSynchronizerParam(args), hidden: true });
 
-  // Editor — Typed node creators (reuse add_node)
-  registry.register({ name: 'editor_create_camera', description: 'Create a Camera3D node in the open scene.', schema: editorCreateCameraSchema, handler: (_, args) => handleEditorCreateCamera(args) });
-  registry.register({ name: 'editor_create_mesh_instance', description: 'Create a MeshInstance3D node in the open scene.', schema: editorCreateMeshInstanceSchema, handler: (_, args) => handleEditorCreateMeshInstance(args) });
-  registry.register({ name: 'editor_create_multiplayer_spawner', description: 'Create a MultiplayerSpawner3D node in the open scene.', schema: editorCreateMultiplayerSpawnerSchema, handler: (_, args) => handleEditorCreateMultiplayerSpawner(args) });
-  registry.register({ name: 'editor_create_multiplayer_synchronizer', description: 'Create a MultiplayerSynchronizer3D node in the open scene.', schema: editorCreateMultiplayerSynchronizerSchema, handler: (_, args) => handleEditorCreateMultiplayerSynchronizer(args) });
-  registry.register({ name: 'editor_create_csg_box', description: 'Create a CSGBox3D node in the open scene.', schema: editorCreateCsgBoxSchema, handler: (_, args) => handleEditorCreateCsgBox(args) });
-  registry.register({ name: 'editor_create_csg_sphere', description: 'Create a CSGSphere3D node in the open scene.', schema: editorCreateCsgSphereSchema, handler: (_, args) => handleEditorCreateCsgSphere(args) });
-  registry.register({ name: 'editor_create_csg_cylinder', description: 'Create a CSGCylinder3D node in the open scene.', schema: editorCreateCsgCylinderSchema, handler: (_, args) => handleEditorCreateCsgCylinder(args) });
-  registry.register({ name: 'editor_create_csg_merge', description: 'Create a CSGCombiner3D node in the open scene.', schema: editorCreateCsgMergeSchema, handler: (_, args) => handleEditorCreateCsgMerge(args) });
-  registry.register({ name: 'editor_create_csg_polygon', description: 'Create a CSGPolygon3D node in the open scene.', schema: editorCreateCsgPolygonSchema, handler: (_, args) => handleEditorCreateCsgPolygon(args) });
-  registry.register({ name: 'editor_create_gpu_particles', description: 'Create a GPUParticles3D node in the open scene.', schema: editorCreateGpuParticlesSchema, handler: (_, args) => handleEditorCreateGpuParticles(args) });
+  // Editor — Typed node creators (v1.13.0: folded into editor_add_node; hidden aliases)
+  registry.register({ name: 'editor_create_camera', description: 'Create a Camera3D node in the open scene.', schema: editorCreateCameraSchema, handler: (_, args) => handleEditorCreateCamera(args), hidden: true });
+  registry.register({ name: 'editor_create_mesh_instance', description: 'Create a MeshInstance3D node in the open scene.', schema: editorCreateMeshInstanceSchema, handler: (_, args) => handleEditorCreateMeshInstance(args), hidden: true });
+  registry.register({ name: 'editor_create_multiplayer_spawner', description: 'Create a MultiplayerSpawner3D node in the open scene.', schema: editorCreateMultiplayerSpawnerSchema, handler: (_, args) => handleEditorCreateMultiplayerSpawner(args), hidden: true });
+  registry.register({ name: 'editor_create_multiplayer_synchronizer', description: 'Create a MultiplayerSynchronizer3D node in the open scene.', schema: editorCreateMultiplayerSynchronizerSchema, handler: (_, args) => handleEditorCreateMultiplayerSynchronizer(args), hidden: true });
+  registry.register({ name: 'editor_create_csg_box', description: 'Create a CSGBox3D node in the open scene.', schema: editorCreateCsgBoxSchema, handler: (_, args) => handleEditorCreateCsgBox(args), hidden: true });
+  registry.register({ name: 'editor_create_csg_sphere', description: 'Create a CSGSphere3D node in the open scene.', schema: editorCreateCsgSphereSchema, handler: (_, args) => handleEditorCreateCsgSphere(args), hidden: true });
+  registry.register({ name: 'editor_create_csg_cylinder', description: 'Create a CSGCylinder3D node in the open scene.', schema: editorCreateCsgCylinderSchema, handler: (_, args) => handleEditorCreateCsgCylinder(args), hidden: true });
+  registry.register({ name: 'editor_create_csg_merge', description: 'Create a CSGCombiner3D node in the open scene.', schema: editorCreateCsgMergeSchema, handler: (_, args) => handleEditorCreateCsgMerge(args), hidden: true });
+  registry.register({ name: 'editor_create_csg_polygon', description: 'Create a CSGPolygon3D node in the open scene.', schema: editorCreateCsgPolygonSchema, handler: (_, args) => handleEditorCreateCsgPolygon(args), hidden: true });
+  registry.register({ name: 'editor_create_gpu_particles', description: 'Create a GPUParticles3D node in the open scene.', schema: editorCreateGpuParticlesSchema, handler: (_, args) => handleEditorCreateGpuParticles(args), hidden: true });
   registry.register({ name: 'editor_save_scene_as', description: 'Save the current scene under a new res:// path (optionally with preview).', schema: editorSaveSceneAsSchema, handler: (_, args) => handleEditorSaveSceneAs(args) });
-  registry.register({ name: 'editor_close_scene', description: 'Close the currently open scene in the editor (Godot 4.6+).', schema: editorCloseSceneSchema, handler: () => handleEditorCloseScene() });
+  registry.register({ name: 'editor_close_scene', description: 'Close the currently open scene in the editor (Godot 4.5+; older engines save the scene and leave it open).', schema: editorCloseSceneSchema, handler: () => handleEditorCloseScene() });
   registry.register({ name: 'editor_get_open_scenes', description: 'List all scenes currently open in the editor.', schema: editorGetOpenScenesSchema, handler: () => handleEditorGetOpenScenes() });
   registry.register({ name: 'editor_get_unsaved_scenes', description: 'List scenes that have unsaved changes.', schema: editorGetUnsavedScenesSchema, handler: () => handleEditorGetUnsavedScenes() });
   registry.register({ name: 'editor_mark_scene_unsaved', description: 'Mark the current scene as having unsaved changes.', schema: editorMarkSceneUnsavedSchema, handler: () => handleEditorMarkSceneUnsaved() });
@@ -868,10 +874,11 @@ export function registerAllTools(registry: ToolRegistry): void {
   registry.register({ name: 'add_theme_type', description: 'Add a control type (font size/color) to a Theme.', schema: addThemeTypeSchema, handler: handleAddThemeType });
   registry.register({ name: 'set_stylebox', description: 'Attach a StyleBoxFlat to a Theme type/state.', schema: setStyleboxSchema, handler: handleSetStylebox });
 
-  // Meta / Introspection (2)
+  // Meta / Introspection (3)
   registry.setCategory('Meta / Introspection');
-  registry.register({ name: 'search_tools', description: 'Search all tools by keyword/description to discover the right tool name. Use this instead of guessing among 350+ tools.', schema: searchToolsSchema, handler: (_, args) => handleSearchTools(args) });
-  registry.register({ name: 'get_status', description: 'System status / diagnostics: editor bridge, live-game runtime bridge, and tool count. Use to debug connection issues.', schema: getStatusSchema, handler: (_, args) => handleGetStatus(args) });
+  registry.register({ name: 'search_tools', description: 'Search all tools by keyword/description to discover the right tool name. Use this instead of guessing among the full catalog.', schema: searchToolsSchema, handler: (_, args) => handleSearchTools(args) });
+  registry.register({ name: 'list_tool_categories', description: 'List tool categories with visible tool counts, and how to shrink the catalog via GODOT_MCP_TOOLSETS for tool-budget-limited clients.', schema: listToolCategoriesSchema, handler: () => handleListToolCategories() });
+  registry.register({ name: 'get_status', description: 'System status / diagnostics: editor bridge, live-game runtime bridge, toolset filter, and tool count. Use to debug connection issues.', schema: getStatusSchema, handler: (_, args) => handleGetStatus(args) });
 
   // Runtime (game) (11)
   registry.setCategory('Runtime (game)');

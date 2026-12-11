@@ -4,13 +4,13 @@
 
 # Godot MCP
 
-### The most complete MCP server for Godot Engine — **386 tools** that give your AI assistant real hands inside your game project.
+### The most complete MCP server for Godot Engine — **387 tools** that give your AI assistant real hands inside your game project.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE.md)
 [![CI](https://github.com/yanhuifair/Godot-MCP/actions/workflows/ci.yml/badge.svg)](https://github.com/yanhuifair/Godot-MCP/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@yanhuifair/godot-mcp)](https://www.npmjs.com/package/@yanhuifair/godot-mcp)
 [![npm downloads](https://img.shields.io/npm/dm/@yanhuifair/godot-mcp)](https://www.npmjs.com/package/@yanhuifair/godot-mcp)
-[![Tools](https://img.shields.io/badge/tools-386-orange)](#all-tools)
+[![Tools](https://img.shields.io/badge/tools-387-orange)](#all-tools)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-green)](.)
 [![Godot](https://img.shields.io/badge/godot-4.x-blue)](https://godotengine.org)
 
@@ -23,12 +23,12 @@
 **Godot MCP** is a [Model Context Protocol](https://modelcontextprotocol.io) server that connects any AI assistant — **Claude, Cursor, VS Code Copilot, Windsurf, Cline, Codex, Aider** — directly to **Godot Engine 4.x**. Your AI stops guessing about your project and starts *operating* it.
 
 - 📂 **Reads and writes your project files natively** — `.tscn` scenes, `.tres` resources, GDScript, C#, `.gdshader`, `project.godot`. Custom parsers, no Godot process required, instant response.
-- 🎛️ **Drives the live editor** — select nodes, connect signals, author visual shaders, bake lightmaps, set breakpoints, step the debugger, run and stop the game.
+- 🎛️ **Drives the live editor** — select nodes, connect signals, author visual shaders, bake lightmaps, set breakpoints, open any dock, run and stop the game.
 - ↩️ **Every scene edit is undoable** — add, remove, rename, move, reparent, duplicate and instantiate all register on Godot's native undo stack. If the AI gets it wrong, **Ctrl+Z** puts it back.
 - 🎮 **Reaches inside the running game** — inspect the live scene tree, call methods, inject input, **freeze the game, step it one frame at a time, and screenshot the result.** No other public Godot MCP does this.
-- 🔎 **Stays usable at scale** — `search_tools` finds the right tool out of 386, `get_status` tells you exactly what is connected, and every error returns a typed code plus a repair hint.
+- 🔎 **Stays usable at scale** — `search_tools` finds the right tool out of 387, `get_status` tells you exactly what is connected, and every error returns a typed code plus a repair hint.
 
-**386 tools · 30 categories · 21 AI clients · 4 communication paths · one-command setup.**
+**387 tools · 30 categories · 21 AI clients · 4 communication paths · one-command setup.**
 
 ```bash
 npx @yanhuifair/godot-mcp --enable-plugin -p .
@@ -36,8 +36,8 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 
 | Requirement | |
 |---|---|
-| Godot | 4.x (Godot 3 not supported) |
-| Node.js | >= 18 |
+| Godot | 4.x — the editor plugin needs **4.4+**, tested live on **4.7** and **4.8** (Godot 3 not supported) |
+| Node.js | >= 20 |
 | AI Client | Any MCP-compatible client (see [Configuration](#ai-client-configuration)) |
 
 ---
@@ -46,9 +46,9 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 
 | | **Godot MCP** | Other Godot MCP servers |
 |---|---|---|
-| **Tool count** | **386** across 30 categories | 16 – 156 |
+| **Tool count** | **387** across 30 categories (+36 merged aliases kept callable, hidden — **351 visible**) | 16 – 156 |
 | **Works without Godot running** | ✅ Native `.tscn` / `.tres` / `.godot` parsers | ⚠️ Usually needs a live editor |
-| **Live editor control** | ✅ 140 tools — play, debug, breakpoints, viewport, bake | Partial |
+| **Live editor control** | ✅ 140 tools — play, breakpoints, viewport, bake, docks | Partial |
 | **Undoable AI edits** | ✅ **Every scene mutation is one Ctrl+Z away** — native `EditorUndoRedoManager` actions | ❌ Edits are permanent |
 | **Control the _running game_** | ✅ **11 tools** — live tree, method calls, input injection | ❌ None |
 | **Deterministic frame stepping** | ✅ `runtime_freeze` → `runtime_step` → `runtime_screenshot` | ❌ None |
@@ -93,8 +93,8 @@ If you have ever wanted to say *"run the game, freeze it at the moment the playe
 
 | You need | How to check |
 |---|---|
-| **Godot 4.x** installed | Open Godot → the version shows in the title bar. *(Godot 3 is not supported.)* |
-| **Node.js 18 or newer** | Run `node -v` in a terminal. If it says `command not found`, install from [nodejs.org](https://nodejs.org). |
+| **Godot 4.x** installed | Open Godot → the version shows in the title bar. Everything here is exercised live on 4.7 and 4.8. *(Godot 3 is not supported.)* |
+| **Node.js 20 or newer** | Run `node -v` in a terminal. If it says `command not found`, install from [nodejs.org](https://nodejs.org). |
 | **An MCP-capable AI client** | VS Code + Copilot, Cursor, Claude Desktop, Windsurf, Cline… see [the full list](#ai-client-configuration). |
 
 ### Step 1 — Install the Editor Plugin
@@ -120,7 +120,7 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 
 Only if you want the **live editor** and **live game** tools (play the scene, read the current selection, set breakpoints, bake lightmaps, freeze the running game…).
 
-Over **220 of the 386 tools** — everything that reads and writes `.tscn`, `.tres`, `.gd`, shaders, project settings, etc. — work **without the plugin and without Godot even being open**. If that's all you need, skip to Step 2.
+**236 of the 387 tools** — everything that reads and writes `.tscn`, `.tres`, `.gd`, shaders, project settings, etc. — work **without the plugin and without Godot even being open** — the exception is the handful of CLI tools whose entire job is launching Godot. If that is all you need, skip to Step 2.
 </details>
 
 ### Step 2 — Point Your AI Client at the Server
@@ -159,7 +159,7 @@ You should get back the tool count and whether the editor / runtime bridges are 
 "Run the game and take a screenshot"
 ```
 
-With 386 tools, the AI can't see them all at once — tell it to **`search_tools`** when it isn't sure what's available (e.g. *"search_tools for animation"*).
+With 387 tools, the AI can't see them all at once — tell it to **`search_tools`** when it isn't sure what's available (e.g. *"search_tools for animation"*).
 
 <details>
 <summary>Something not working?</summary>
@@ -181,7 +181,7 @@ With 386 tools, the AI can't see them all at once — tell it to **`search_tools
 
 ## What You Can Do
 
-Godot MCP provides comprehensive coverage of the Godot 4.x engine through 386 tools in 30 categories.
+Godot MCP provides comprehensive coverage of the Godot 4.x engine through 387 tools in 30 categories.
 
 ### Quick Demo
 
@@ -194,16 +194,16 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 > "Add a Timer node, connect its timeout signal, write the handler"
 > "Create a metallic PBR material and apply it to all MeshInstance3D nodes"
 > "Set up an audio bus with reverb, set SFX volume to -6dB"
-> "Set a breakpoint at line 42, run the game, step through the debugger"
+> "Set a breakpoint at line 42, run the game, and read what the editor printed"
 ```
 
 ### Feature Overview
 
 | Category | Tools | Description |
 |---|---|---|
-| Editor | 140 | Live editor control — select, play, undo, save, breakpoints, file ops, performance |
+| Editor | 140 | Live editor control — select, play, undo, save, breakpoints, file ops, performance (107 visible; 33 merged into set_node_properties / add_node, still callable) |
 | Project | 24 | Config, input map, file ops, autoloads, export presets, validation, unused assets |
-| Scene | 22 | Scene CRUD — nodes, signals, transforms, collision, sprites |
+| Scene | 22 | Scene CRUD — nodes, signals, transforms, collision, sprites (19 visible; set_node_position/rotation/scale folded into transform_node) |
 | Script + Shader | 21 | GDScript/Shader CRUD, structure analysis, code injection, validation |
 | Domain | 14 | Curve, Gradient, Path, Skeleton, ReflectionProbe, MultiMesh, NoiseTexture |
 | Animation | 10 | AnimationPlayer/AnimationTree — tracks, keyframes, parameters |
@@ -228,11 +228,11 @@ npx @yanhuifair/godot-mcp --enable-plugin -p .
 | Diff | 5 | Scene and resource comparison |
 | Texture | 4 | Texture import/read/write, atlas, noise |
 | Extension/World/C# | 5 | GDExtension, C#, World3D, CSProj |
-| Meta / Introspection | 2 | Tool search (search_tools) + system diagnostics (get_status) |
+| Meta / Introspection | 3 | Tool search (search_tools), category map (list_tool_categories) + system diagnostics (get_status) |
 | Logs | 5 | Read game-run logs (`user://logs/godot.log`), list/rotate, clear, locate user-data dir, configure file logging |
 | Runtime (game) | 11 | Control the running game — tree, properties, methods, signals, input, freeze/step, screenshot |
 
-**Total: 386 tools across 30 categories**
+**Total: 387 tools across 30 categories** (+36 merged aliases still callable but hidden from `tools/list` — **351 visible** in a default session)
 
 ### Core Capabilities in Detail
 
@@ -261,7 +261,7 @@ Inspect VehicleBody3D, SoftBody3D, and physics materials. Create collision shape
 Inspect MeshInstance3D, Viewport, Area, and RayCast nodes. Create and configure Environment resources (4 presets). Manage 2D lights, decals, and occluders. Read 3D mesh primitives (Box, Sphere, Capsule, Cylinder, Torus, and more).
 
 **Live Editor Control (140 tools)**
-Interact with the running Godot editor in real time over a TCP or stdio bridge: select nodes, run/stop/pause the project, undo/redo, save scenes, create and attach scripts, set breakpoints, step the debugger, evaluate expressions, control the 3D viewport camera, bake lightmaps and navigation meshes, manage plugins, and simulate key presses.
+Interact with the running Godot editor in real time over a TCP or stdio bridge: select nodes, run/stop/pause the project, undo/redo, save scenes, create and attach scripts, set breakpoints, evaluate expressions, open any dock (Godot 4.8+), control the 3D viewport camera, bake lightmaps and navigation meshes, manage plugins, and simulate key presses.
 
 **Live Game Runtime Control (11 tools)**
 Go beyond the editor and reach into the **actually running game**. Inspect the live scene tree with real positions, read and write node properties at runtime, call arbitrary methods, emit signals, inject keyboard input, and — the headline feature — `runtime_freeze` the game, `runtime_step` forward an exact number of frames, and `runtime_screenshot` the result. This makes AI-driven gameplay debugging deterministic and reproducible.
@@ -289,7 +289,7 @@ Inspect TileSet resources and TileMapLayer nodes. List and read NavigationRegion
   |   Claude/etc.)   |                                        |                  |
   +-----------------+                                        |  +-------------+ |
                                                              |  | Tool Registry| |
-                                                             |  |  (386 tools) | |
+                                                             |  |  (387 tools) | |
                                                              |  +------+------+ |
                                                              |         |        |
                                                              |    +----v-----+  |
@@ -331,7 +331,7 @@ godot-mcp/
 │   ├── index.ts              # CLI entry point, argument parsing, transport dispatch
 │   ├── server.ts             # MCP server factory, tool registration, request routing
 │   ├── tools/                # tool handler files (one group per category)
-│   │   ├── register.ts       # Centralized registration (386 tools)
+│   │   ├── register.ts       # Centralized registration (387 tools)
 │   │   ├── project.ts        # Project management tools
 │   │   ├── scene.ts          # Scene editing tools
 │   │   ├── script.ts         # Script and shader tools
@@ -427,6 +427,7 @@ To accommodate AI clients that may use either `snake_case` or `camelCase` parame
 - **Sandboxed reads from project config**: Values inside `project.godot` are treated as untrusted input. A `log_path` may only point inside the project root or the Godot user-data directory, and `list_projects` only scans the project root and the server's working directory (widen deliberately with `GODOT_MCP_SCAN_ROOT`)
 - **No config injection**: `section` / `key` / `value` writes reject line breaks and structural characters, so a value can never add a new section to `project.godot` (an injected `[autoload]` would execute a script)
 - **Automatic backups**: Write operations on script and scene files create `.bak` backup copies
+- **Toolset filtering**: `GODOT_MCP_TOOLSETS=project,scene,script + shader` exposes only those categories (plus the always-kept Meta tools) — for Cursor-class clients whose tool budget can't hold the full catalog. Filtered tools are hidden from `tools/list` and blocked on call, hidden aliases included; `list_tool_categories` prints the category names and `get_status` reports the active filter
 - **Read-only mode**: `--read-only` (or `GODOT_MCP_READ_ONLY=true`) rejects the 223 write/side-effect tools (write_, create_, delete_, move_, set_, edit_, editor_* mutations, run/export/launch, …) via a maintained whitelist — they are hidden from `tools/list` and blocked with a `READ_ONLY` error if called directly
 - **TCP only on loopback**: The editor plugin's TCP bridge binds `127.0.0.1` only, never the LAN
 - **HTTP token auth is always on**: `/mcp` and `/sse` require a bearer token. Set `GODOT_MCP_TOKEN` to choose it; when it is unset the server keeps one for you — on first start it generates a token and writes it to `<project>/.godot/mcp_http_token` (mode `0600`, and `.godot/` is already in Godot's `.gitignore`), then reuses that same token on every later start, so a configured HTTP client keeps working across restarts. With no project root it falls back to `~/.godot-mcp/http_token`. The token is printed to stderr at startup. Non-loopback HTTP binds still require `GODOT_MCP_TOKEN` to be set explicitly. The plugin TCP bridge enables its `auth` handshake when `GODOT_MCP_TOKEN` (or the project setting `godot_mcp/auth_token`) is set
@@ -521,7 +522,7 @@ Starts: Stdio + SSE (`/sse`) + Streamable HTTP (`/mcp`) + Health Check (`/health
 
 ```bash
 curl http://127.0.0.1:3000/health
-# {"status":"ok","version":"1.12.18","projectRoot":"/path/to/project","endpoints":{...}}
+# {"status":"ok","version":"1.13.0","projectRoot":"/path/to/project","endpoints":{...}}
 ```
 
 > `/health` is deliberately **not** token-protected so probe tools can use it, but it only echoes
@@ -597,14 +598,14 @@ After any install method, confirm everything is in place:
 | Server version | `npx @yanhuifair/godot-mcp --version` | A version number (e.g. `1.12.16`) |
 | Plugin files | Look in `addons/godot-mcp/` | `plugin.cfg`, `plugin.gd`, `runtime_bridge.gd` |
 | Plugin enabled | Open `project.godot` | `[editor_plugins]` has `enabled = PackedStringArray("res://addons/godot-mcp/plugin.cfg")` |
-| Server starts | `npx @yanhuifair/godot-mcp -p .` (Ctrl+C to stop) | Prints the tool count, e.g. `386 tools` |
+| Server starts | `npx @yanhuifair/godot-mcp -p .` (Ctrl+C to stop) | Prints the tool count, e.g. `387 tools` |
 | Editor bridge | Open the project in Godot | Output log shows `[Godot MCP] Plugin v… loaded — TCP on 127.0.0.1:9876` |
 
 **Install troubleshooting**
 
 | Symptom | Fix |
 |---|---|
-| `npx: command not found` | Install [Node.js 18+](https://nodejs.org) and make sure it is on your `PATH`. |
+| `npx: command not found` | Install [Node.js 20+](https://nodejs.org) and make sure it is on your `PATH`. |
 | `addons/` is still missing after running | You must run in the project root (`-p .` means the current directory) or pass an absolute `-p /path/to/project` — see the note at the top of this section. |
 | Godot still reports an old plugin version | Close Godot, delete `addons/godot-mcp`, re-run with `npx @yanhuifair/godot-mcp@latest --enable-plugin -p .`, reopen the project. |
 | Plugin loads but tools return `EDITOR_NOT_REACHABLE` | Project → Project Settings → Plugins → make sure **Godot MCP** is enabled, then reload the project. |
@@ -636,6 +637,7 @@ rm -rf addons/godot-mcp && npx -y @yanhuifair/godot-mcp@latest --enable-plugin -
 
 | Version | What changed |
 |---|---|
+| **1.13.0** | Catalog overhaul: 36 merged tools hidden from `tools/list` (still callable), `GODOT_MCP_TOOLSETS` category filtering, new `list_tool_categories`. Adapted and re-validated for **Godot 4.8** (4.7 and 4.8 both run the full bridge in CI), plus a new-engine dock API, honest debugger tools and an engine-log bridge gate |
 | **1.12.16** | `create_scene` accepts any `root_type`; `modify_node` rejects structural keys instead of writing `type = …` |
 | **1.12.15** | Correctness audit gated by the engine itself — smoke now loads every generated asset in real Godot, which caught corrupted gradient / noise / atlas / collision-shape output |
 | **1.12.14** | Synonym parameter aliases (`path` / `scene_path` / `file_path` / `output_path`) — ambiguous tools are never guessed |
@@ -671,6 +673,7 @@ npx @yanhuifair/godot-mcp -p . -t streamable-http --port 8080
 | Variable | Description |
 |---|---|
 | `GODOT_PATH` | Path to Godot binary (optional, auto-detected) |
+| `GODOT_MCP_TOOLSETS` | Comma-separated categories to expose (e.g. `"project,scene,script + shader"`). Other categories are hidden from `tools/list` **and** blocked on call — hidden aliases included, so the filter cannot be bypassed. `all` or empty = full catalog. Meta/discovery tools are always kept; see `list_tool_categories` for names. |
 | `GODOT_MCP_READ_ONLY` | `true` — enable read-only mode (rejects 223 write/side-effect tools) |
 | `GODOT_MCP_TOKEN` | Auth token. HTTP: `/mcp` and `/sse` always require one — when unset, a token is generated once and persisted to `<project>/.godot/mcp_http_token` (fallback `~/.godot-mcp/http_token`) and reused on later starts; set this to override it and for any non-loopback bind. Plugin TCP bridge: enables the `auth` handshake on port 9876 |
 | `GODOT_MCP_TEST_PROJECT` | Path to test project for integration tests |
@@ -786,7 +789,7 @@ claude mcp add godot-mcp -e GODOT_PATH=/Applications/Godot.app/Contents/MacOS/Go
   -- npx -y @yanhuifair/godot-mcp -p .
 ```
 
-**3. Verify.** Start `claude`, then type `/mcp`. You should see `godot-mcp` with a **connected** status. Press Enter on it to browse the 386 tools.
+**3. Verify.** Start `claude`, then type `/mcp`. You should see `godot-mcp` with a **connected** status. Press Enter on it to browse the 387 tools.
 
 **4. First prompt:**
 
@@ -834,7 +837,7 @@ You can also let Cursor create the file for you: **Settings → Tools & Integrat
 
 > Use `search_tools` to find the tileset tools, then tell me which TileSets exist in this project.
 
-> **Tool limit warning:** Cursor only sends ~40–80 tools to the model at a time. Godot MCP ships 386. Keep `search_tools` in your rules file (see [Make Your Agent Use the Tools Well](#make-your-agent-use-the-tools-well)) so the model looks a tool up instead of hallucinating one.
+> **Tool limit warning:** Cursor only sends ~40–80 tools to the model at a time. Godot MCP ships 387 — or shrink the catalog at startup with `GODOT_MCP_TOOLSETS`. Keep `search_tools` in your rules file (see [Make Your Agent Use the Tools Well](#make-your-agent-use-the-tools-well)) so the model looks a tool up instead of hallucinating one.
 
 ---
 
@@ -937,7 +940,7 @@ Equivalent hand-written config:
 ```
 
 - `trust: true` skips the per-call confirmation prompt. Convenient, but it also means the AI can write files without asking — pair it with `--read-only` if you want a safety net.
-- `includeTools` / `excludeTools` accept arrays of tool names if you want to hand the model a curated subset instead of all 386.
+- `includeTools` / `excludeTools` accept arrays of tool names if you want to hand the model a curated subset instead of all 387.
 
 **2. Verify.** Run `gemini`, then `/mcp` — it lists connected servers and their tools. `gemini mcp list` works outside a session.
 
@@ -1149,7 +1152,7 @@ If your IDE launches processes without your shell's `PATH`, replace `"npx"` with
 Two OpenCode-specific gotchas:
 
 - `command` is a **single array**, not `command` + `args`.
-- The default tool-discovery `timeout` is **5000 ms**. Listing 386 tools plus a cold `npx` download regularly blows past that — bump it to `30000` as shown or the server will silently show zero tools.
+- The default tool-discovery `timeout` is **5000 ms**. Listing 387 tools plus a cold `npx` download regularly blows past that — bump it to `30000` as shown or the server will silently show zero tools.
 
 **2. Verify.** Start `opencode` in that folder. The MCP server appears at startup; tools are namespaced `godot-mcp_*`.
 
@@ -1416,14 +1419,14 @@ See [Transport Modes](#transport-modes) for the full details.
 
 ### Make Your Agent Use the Tools Well
 
-386 tools is more than most models can keep straight, and many clients only forward a slice of them to the model. Two minutes of setup fixes this.
+387 tools is more than most models can keep straight, and many clients only forward a slice of them to the model. Two minutes of setup fixes this.
 
 **1. Drop a rules file in your project.** Agents auto-read these: `AGENTS.md` (Codex, OpenCode, Cursor, Gemini CLI, Zed), `CLAUDE.md` (Claude Code), `.cursor/rules/*.mdc` (Cursor), `.clinerules` (Cline / Roo Code), `.github/copilot-instructions.md` (Copilot).
 
 ```markdown
 ## Godot MCP
 
-This project has the `godot-mcp` server attached (386 tools).
+This project has the `godot-mcp` server attached (387 tools).
 
 - Never guess a tool name. Call `search_tools` with a keyword first —
   e.g. search_tools("tileset"), search_tools("animation"), search_tools("navmesh").
@@ -1447,7 +1450,7 @@ This project has the `godot-mcp` server attached (386 tools).
 **3. Two prompts worth memorizing:**
 
 > `get_status` — what is currently reachable (editor? running game?) and how many tools are loaded.
-> `search_tools("<keyword>")` — the right tool name, ranked, without burning context on a 386-item list.
+> `search_tools("<keyword>")` — the right tool name, ranked, without burning context on a 387-item list.
 
 ---
 
@@ -1466,7 +1469,7 @@ This project has the `godot-mcp` server attached (386 tools).
 | `RUNTIME_NOT_REACHABLE` | The game isn't running, or the runtime autoload isn't registered. See [Tool Discovery & Live Game Runtime](#tool-discovery--live-game-runtime). |
 | Godot can't be found | Set `GODOT_PATH` in the config's `env` block to the Godot binary. |
 | Model picks the wrong tool | Add the rules file above, and tell it to call `search_tools` first. |
-| Node.js too old | `node -v` must be **≥ 18**. |
+| Node.js too old | `node -v` must be **≥ 20** (package.json `engines`). |
 
 ---
 
@@ -1541,7 +1544,7 @@ The following examples show what you can ask your AI assistant. Each maps to one
 |---|---|
 | "Run the game at 1280x720 and take a screenshot" | `run_project` + `capture_screenshot` |
 | "Set a breakpoint at player.gd line 42" | `editor_set_breakpoint` |
-| "Step through the debugger and show local variables" | `editor_debug_step` + `editor_get_debug_variables` |
+| "Freeze the running game and step it one frame at a time" | `runtime_freeze` + `runtime_step` |
 | "Stop the running game" | `stop_project` |
 | "Export the project for macOS" | `export_project` |
 
@@ -1593,9 +1596,33 @@ npx @yanhuifair/godot-mcp --enable-plugin -p /path/to/your/godot/project
 
 This installs the plugin to `addons/godot-mcp/` and auto-enables it in `project.godot`. No manual steps required.
 
-### Editor Tools (140 tools)
+### Engine Versions
 
-> These are the MCP-side tools. The plugin implements **115** bridge commands; a few tools are thin wrappers over one command (e.g. `editor_set_camera_param` → `set_node_properties`).
+The addon needs **Godot 4.4 or newer**: `get_editor_toaster()` and `get_editor_undo_redo()` landed in 4.4, `is_multi_window_enabled()` in 4.3, and GDScript fails to *load* a script that references a method its engine does not have — so 4.3 and older cannot run the plugin at all. Nothing newer than 4.4 is reached without a runtime guard (checked statically across every engine-singleton call in the addon), but 4.4–4.6 are **not** exercised here; 4.7 and 4.8 are (`npm run check:bridge` boots a real headless editor and runs all 115 editor commands plus all 11 runtime commands, judging the engine log rather than the reply payload). Where an engine is older than a capability, the tool says so instead of returning a fake success:
+
+| Works from | Capability |
+|---|---|
+| 4.5 | `editor_close_scene` really closes the scene. Older engines save it and report that it stayed open. |
+| 4.6 | `editor_get_3d_snap` reads the snap steps. Older engines return a note, never a plausible zero. |
+| 4.7 | `editor_get_unsaved_scenes`, and the `unsaved_scenes` field inside `editor_get_info`. |
+| 4.8 | `editor_open_dock` opens **any** dock by title: `FileSystem`, `Inspector`, `Import`, `Output`, `Debugger`, `Audio`, `Animation`, `TileSet`, `3D`, `2D`, `GridMap`, `TileMap`. On 4.7 and earlier only the main screens (filesystem / inspector / scene) can be switched. |
+
+`editor_debug_step`, `editor_get_stack_trace` and `editor_get_debug_variables` are **not implemented**, and the reason is worth stating precisely. `EditorInterface` has no debugger method in any 4.x (nothing debug-related in the 4.0–4.7 docs, nothing in the 4.8 extension-API dump), and `ScriptEditor`'s 16 methods have no `debug_step()` either. The one public route left is registering an `EditorDebuggerPlugin` through `EditorPlugin.add_debugger_plugin()` (public since 4.0) and driving `EditorDebuggerSession.send_message()` over the internal debug protocol of the editor — message codes that no Godot version documents as API, so these tools return an explanation instead of faking a step. `editor_set_breakpoint` works today: the script editor stores breakpoints and the running game stops on them. For frame-precise control of the *running game*, use `runtime_freeze` and `runtime_step`.
+
+**Bridge settings live in `project.godot`**, under a `[godot_mcp]` section. Keys are stored relative to that section, so the file says `editor_port` while the code reads `godot_mcp/editor_port`:
+
+```ini
+[godot_mcp]
+
+editor_port=9876
+auth_token="shared-secret"
+```
+
+Both keys are optional: the defaults are port 9876 with no authentication, and the listener is loopback-only. Once `auth_token` is set, every connection must complete an `auth` handshake before a single command runs.
+
+### Editor Tools (140 tools, 107 visible)
+
+> These are the MCP-side tools. The plugin implements **115** bridge commands; a few tools are thin wrappers over one command (e.g. `editor_set_node_properties` → `set_node_properties`). Since v1.13.0 the 19 per-node-type `editor_set_*_param` and 10 `editor_create_*` wrappers are folded into `editor_set_node_properties` / `editor_add_node` — the old names stay callable as hidden aliases but no longer consume the client tool budget.
 
 **View & Selection:** `editor_get_selection` `editor_set_selection` `editor_get_open_scene` `editor_read_current_scene` `editor_get_info` `editor_get_rect` `editor_focus` `editor_show_in_filesystem` `editor_open_dock`
 
@@ -1625,7 +1652,7 @@ This installs the plugin to `addons/godot-mcp/` and auto-enables it in `project.
 
 **Camera & Viewport:** `editor_get_camera` `editor_set_camera` `editor_toggle_grid` `editor_toggle_snap`
 
-**Other:** `editor_get_recent_scenes` `editor_simulate_key` `editor_get_plugin_list` `editor_enable_plugin` `editor_disable_plugin` `editor_get_errors` `editor_clear_errors` `editor_health_check`
+**Other:** `editor_get_recent_scenes` `editor_simulate_key` `editor_get_plugin_list` `editor_enable_plugin` `editor_disable_plugin` `editor_health_check`
 
 ---
 
@@ -1677,11 +1704,12 @@ If the runtime tools return a `RUNTIME_NOT_REACHABLE` error, run `get_status` �
 
 ### Tool Discovery & Diagnostics (Meta, 2 tools)
 
-With 386 tools, guessing the right name wastes tokens. Two discovery tools help:
+With 387 tools, guessing the right name wastes tokens. Three discovery tools help:
 
 | Tool | Description |
 |---|---|
 | `search_tools` | Search all tools by keyword/description to discover the right tool name. AND-combines space-separated words; name matches rank higher. |
+| `list_tool_categories` | List tool categories with visible tool counts, and how to shrink the catalog via GODOT_MCP_TOOLSETS for tool-budget-limited clients. |
 | `get_status` | System status / diagnostics: editor bridge, live-game runtime bridge, and tool count. Use to debug connection issues. |
 
 ```
@@ -1708,7 +1736,7 @@ Click each category to expand and see all tools with descriptions.
 | `editor_get_rect` | Get editor window dimensions. |
 | `editor_focus` | Bring the Godot editor window to the foreground. |
 | `editor_show_in_filesystem` | Reveal a file in the FileSystem dock. |
-| `editor_open_dock` | Open a dock: filesystem, inspector, scene, output. |
+| `editor_open_dock` | Open an editor dock by title — any dock on Godot 4.8+, main screens only on 4.7 and older. |
 | `editor_play` | Play project from editor. |
 | `editor_stop` | Stop playing in editor. |
 | `editor_run_specific_scene` | Run a specific scene (not just main). |
@@ -1786,14 +1814,12 @@ Click each category to expand and see all tools with descriptions.
 | `editor_get_plugin_list` | List all installed editor plugins with enabled state. |
 | `editor_enable_plugin` | Enable a named editor plugin. |
 | `editor_disable_plugin` | Disable a named editor plugin. |
-| `editor_get_errors` | Get current editor error/log list. |
-| `editor_clear_errors` | Clear the editor error list. |
 | `editor_health_check` | Check if the Godot editor plugin is reachable. |
 
 </details>
 
 <details>
-<summary>Scene (22 tools) — Full scene CRUD + nodes + signals + transforms</summary>
+<summary>Scene (22 tools, 19 visible) — Full scene CRUD + nodes + signals + transforms</summary>
 
 | Tool | Description |
 |---|---|
@@ -1811,10 +1837,7 @@ Click each category to expand and see all tools with descriptions.
 | `attach_script` | Attach a script to a node. |
 | `connect_signal` | Connect a signal between nodes. |
 | `disconnect_signal` | Disconnect a signal. |
-| `set_node_position` | Set node position (2D/3D auto-detect). |
-| `set_node_rotation` | Set node rotation (2D/3D). |
-| `set_node_scale` | Set node scale (2D/3D). |
-| `transform_node` | Apply a transform to a node. |
+| `transform_node` | Set a node's position, rotation and/or scale in a scene (2D/3D auto-detect). Formerly also shipped as `set_node_position` / `set_node_rotation` / `set_node_scale` — hidden aliases, still callable. |
 | `set_collision_shape` | Set collision shape for CollisionShape node. |
 | `load_sprite` | Load a texture onto a Sprite2D node. |
 | `list_ui_nodes` | List Control-derived UI nodes. |
@@ -1992,12 +2015,13 @@ Click each category to expand and see all tools with descriptions.
 </details>
 
 <details>
-<summary>Meta / Discovery (2 tools) — Tool search + system diagnostics</summary>
+<summary>Meta / Discovery (3 tools) — Tool search, category map + system diagnostics</summary>
 
 | Tool | Description |
 |---|---|
-| `search_tools` | Search all tools by keyword/description to discover the right tool name. Use this instead of guessing among 350+ tools. |
-| `get_status` | System status / diagnostics: editor bridge, live-game runtime bridge, and tool count. Use to debug connection issues. |
+| `search_tools` | Search all tools by keyword/description to discover the right tool name. Use this instead of guessing among the full catalog. |
+| `list_tool_categories` | List tool categories with visible tool counts, and how to shrink the catalog via GODOT_MCP_TOOLSETS for tool-budget-limited clients. |
+| `get_status` | System status / diagnostics: editor bridge, live-game runtime bridge, toolset filter, and tool count. Use to debug connection issues. |
 
 </details>
 
@@ -2094,6 +2118,9 @@ npm run lint         # ESLint (flat config). `npm run lint:errors` hides the `an
 npm run test:watch   # Watch mode
 npm run check:godot  # Load every fixture in a real headless Godot and verify
                      # ext_resource paths, UIDs and SubResource refs (needs Godot installed)
+npm run check:bridge # Boot a real headless editor on a throwaway copy of test/test-project
+                     # and run all 115 editor commands + all 11 runtime commands plus the
+                     # failure paths, judging the engine log (GODOT_BIN=… picks the engine)
 ```
 
 ### CLI Options
@@ -2102,7 +2129,7 @@ See [Command-Line Options](#command-line-options) for the full table (it lives o
 
 ### Tech Stack
 
-- **Runtime**: Node.js >= 18
+- **Runtime**: Node.js >= 20
 - **Language**: TypeScript 5.5
 - **MCP SDK**: @modelcontextprotocol/sdk ^1.29
 - **Schema Validation**: Zod ^3.24
@@ -2133,22 +2160,26 @@ code --install-extension godot-mcp-<version>.vsix
 - Godot CLI tools (`launch_editor`, `run_project`, `export_project`) require the Godot Engine binary
 - `edit_scene` uses text manipulation on `.tscn`; complex refactors may require manual verification
 - Screenshots depend on OS-native screenshot utilities
+- Debugger stepping is not implemented: `EditorInterface` has no debugger API on any 4.x, and the remaining route (`EditorDebuggerPlugin` plus `EditorDebuggerSession.send_message()`) speaks the internal, undocumented protocol of the editor. Breakpoints are set for real, and frame-precise control of the running game comes from `runtime_freeze` / `runtime_step`
 
 ---
 
 ## FAQ
 
 **Do I need to keep Godot open?**
-No. Every file-based tool — scenes, resources, scripts, shaders, project settings — uses native parsers and runs instantly against files on disk. Only the live editor tools (123) and live game runtime tools (11) need Godot running, and the server can launch it for you automatically.
+No. Every file-based tool — scenes, resources, scripts, shaders, project settings — uses native parsers and runs instantly against files on disk. Only the live editor tools (140) and live game runtime tools (11) need Godot running, and the server can launch it for you automatically.
 
 **Does it support Godot 3?**
 No. Godot **4.x** only. Godot 3's file formats and editor APIs differ too much to support cleanly.
 
+**Which Godot 4.x version do I need?**
+4.4 or newer for the editor plugin (the file-based tools need no engine at all). 4.4–4.6 pass the static version guard but were never booted here; 4.7 and 4.8 are the versions the bridge is actually run against on every commit, and a few capabilities need a newer engine: closing a scene wants 4.5, the unsaved-scenes list wants 4.7, opening an arbitrary dock wants 4.8. Where the engine is older, the tool says what it could not do instead of reporting success — see [Engine Versions](#engine-versions).
+
 **Which AI clients work with it?**
 Any MCP-compatible client. Verified with Claude Desktop, Claude Code, Cursor, VS Code (Copilot), Windsurf, Codex, Cline, Roo Code, Aider, Cody, Goose, and Continue.
 
-**How does the AI pick the right tool out of 386?**
-Use `search_tools` — it ranks the catalog by keyword against tool names and descriptions, so the AI can find `add_audio_bus_effect` without loading all 386 schemas into context. `get_status` reports which subsystems (editor bridge, game runtime) are currently reachable.
+**How does the AI pick the right tool out of 387?**
+Use `search_tools` — it ranks the catalog by keyword against tool names and descriptions, so the AI can find `add_audio_bus_effect` without loading all 387 schemas into context. `get_status` reports which subsystems (editor bridge, game runtime) are currently reachable.
 
 **What makes the runtime tools different from the editor tools?**
 Editor tools talk to the Godot **editor**. Runtime tools talk to the **running game** through a lightweight autoload on `127.0.0.1:9877`. That's what enables freezing the game, stepping an exact number of frames, and screenshotting a precise gameplay moment.

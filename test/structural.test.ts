@@ -324,7 +324,10 @@ describe('WRITE_TOOLS 名单完整性', () => {
 
     const registry = new ToolRegistry();
     registerAllTools(registry);
-    const names = registry.list().map((t) => t.name);
+    // 遍历含 hidden 别名的全量注册表：WRITE_TOOLS 必须覆盖别名
+    // （别名同样有写副作用，canCall() 按调用名查 WRITE_TOOLS）。
+    const all = registry.listAll();
+    const names = all.map((t) => t.name);
 
     // 注册列表在非只读模式下应包含全部工具
     expect(names.length).toBeGreaterThan(100);
@@ -342,7 +345,7 @@ describe('WRITE_TOOLS 名单完整性', () => {
 
     const registry = new ToolRegistry();
     registerAllTools(registry);
-    const names = registry.list().map((t) => t.name);
+    const names = registry.listAll().map((t) => t.name);
 
     // 写前缀：以这些词开头的工具几乎必然是写/副作用操作。
     // 若新增工具名落入此集合但不在 WRITE_TOOLS，说明 read-only 防线有缺口。
@@ -424,7 +427,7 @@ describe('WRITE_TOOLS 名单完整性', () => {
 
     const registry = new ToolRegistry();
     registerAllTools(registry);
-    const editorTools = registry.list().map((t) => t.name).filter((n) => n.startsWith('editor_'));
+    const editorTools = registry.listAll().map((t) => t.name).filter((n) => n.startsWith('editor_'));
 
     // 只读 editor 工具的快照（改 UI/查询，不写工程、不改编辑器持久状态）
     const readOnlyEditorTools = new Set([
@@ -453,6 +456,156 @@ describe('WRITE_TOOLS 名单完整性', () => {
     // 快照本身也不能有僵尸条目（工具删了却还留着名字，会让门禁失去意义）
     const stale = [...readOnlyEditorTools].filter((n) => !editorTools.includes(n));
     expect(stale).toEqual([]);
+  });
+});
+
+// ---- v1.13.0 目录瘦身：hidden 别名 ----
+// 合并掉的纯别名工具必须：
+//   1. 不再出现在 tools/list（registry.list()）；
+//   2. 仍然可以按旧名调用（find/canCall 走通，WRITE_TOOLS 覆盖）；
+//   3. list_tool_categories 存在且报告分类地图。
+describe('hidden 别名兼容层', () => {
+  const MERGED_ALIASES = [
+    'editor_set_character_body_param', 'editor_set_animated_sprite_param',
+    'editor_set_audio_player_param', 'editor_set_video_player_param',
+    'editor_set_parallax_param', 'editor_set_rich_text_param',
+    'editor_set_container_param', 'editor_set_tab_container_param',
+    'editor_set_camera_param', 'editor_set_particles_param',
+    'editor_set_viewport_param', 'editor_set_area_param',
+    'editor_set_decal_param', 'editor_set_occluder_param',
+    'editor_set_marker_param', 'editor_set_soft_body_param',
+    'editor_set_audio_listener_param', 'editor_set_multiplayer_spawner_param',
+    'editor_set_multiplayer_synchronizer_param',
+    'editor_create_camera', 'editor_create_mesh_instance',
+    'editor_create_multiplayer_spawner', 'editor_create_multiplayer_synchronizer',
+    'editor_create_csg_box', 'editor_create_csg_sphere',
+    'editor_create_csg_cylinder', 'editor_create_csg_merge',
+    'editor_create_csg_polygon', 'editor_create_gpu_particles',
+    'set_node_position', 'set_node_rotation', 'set_node_scale',
+    'editor_get_errors', 'editor_clear_errors',
+    'editor_get_class_doc', 'editor_search_help',
+  ];
+
+  it('36 个合并工具已从 tools/list 隐藏但保持可调用', async () => {
+    const { registerAllTools } = await import('../src/tools/register.js');
+    const { ToolRegistry } = await import('../src/utils/registry.js');
+    const registry = new ToolRegistry();
+    registerAllTools(registry);
+
+    const visible = new Set(registry.list().map((t) => t.name));
+    for (const name of MERGED_ALIASES) {
+      expect(visible.has(name), `${name} should be hidden from tools/list`).toBe(false);
+      expect(registry.find(name), `${name} must stay callable`).toBeDefined();
+    }
+    // 数量对账：可见 = 注册 - hidden
+    expect(registry.list().length).toBe(registry.registeredCount - MERGED_ALIASES.length);
+  });
+
+  it('所有 hidden 别名的读写归类正确（read-only 防线不因合并出现缺口）', async () => {
+    const { WRITE_TOOLS } = await import('../src/utils/registry.js');
+    for (const name of MERGED_ALIASES) {
+      // editor_clear_errors 会清缓冲区，历史上就在写名单；
+      // editor_get_errors / editor_get_class_doc / editor_search_help 是纯读/开浏览器。
+      // 其余 set_/create_/transform_ 合并工具都是写操作，read-only 必须能按旧名拦截。
+      const readOnlyAlias = ['editor_get_errors', 'editor_get_class_doc', 'editor_search_help'].includes(name);
+      expect(WRITE_TOOLS.has(name), `${name} write-classification`).toBe(!readOnlyAlias);
+    }
+  });
+
+  it('list_tool_categories 已注册且能输出分类地图', async () => {
+    const { registerAllTools } = await import('../src/tools/register.js');
+    const { ToolRegistry, setActiveRegistry } = await import('../src/utils/registry.js');
+    const { handleListToolCategories } = await import('../src/tools/meta.js');
+    const registry = new ToolRegistry();
+    registerAllTools(registry);
+    setActiveRegistry(registry);
+
+    expect(registry.find('list_tool_categories')).toBeDefined();
+    const r = handleListToolCategories();
+    expect(r.isError).toBeFalsy();
+    const text = r.content[0].text;
+    expect(text).toContain('GODOT_MCP_TOOLSETS');
+    expect(text).toContain('Editor');
+    expect(text).toContain('Scene');
+  });
+});
+
+// ---- GODOT_MCP_TOOLSETS 分类裁剪 ----
+describe('GODOT_MCP_TOOLSETS 裁剪', () => {
+  it('按分类白名单隐藏其余分类，别名不可绕过，Meta 始终保留', async () => {
+    const { ToolRegistry, initToolsetFilter } = await import('../src/utils/registry.js');
+    const { registerAllTools } = await import('../src/tools/register.js');
+    try {
+      // 只启用 project：scene 分类（含 hidden 别名 set_node_position）应被拦截
+      initToolsetFilter({ GODOT_MCP_TOOLSETS: 'project' });
+      const registry = new ToolRegistry();
+      registerAllTools(registry);
+      const names = registry.list().map((t) => t.name);
+
+      expect(names).toContain('read_project_config');
+      // 其他分类被裁掉
+      expect(names).not.toContain('read_scene');
+      expect(names).not.toContain('create_animation');
+      expect(names).not.toContain('editor_play');
+      // 被裁分类的 hidden 别名：find 仍可路由，但 canCall 拒绝（不能绕过过滤器）
+      expect(registry.find('set_node_position')).toBeDefined();
+      expect(registry.canCall('set_node_position')).toBe(false);
+      expect(registry.canCall('read_project_config')).toBe(true);
+      // Meta 工具始终保留（发现入口不能被裁没）
+      expect(names).toContain('search_tools');
+      expect(names).toContain('list_tool_categories');
+      expect(names).toContain('get_status');
+    } finally {
+      initToolsetFilter({}); // reset global filter state for other tests
+    }
+  });
+
+  it('启用分类的 hidden 别名可正常调用（兼容路径不被自己裁掉）', async () => {
+    const { ToolRegistry, initToolsetFilter } = await import('../src/utils/registry.js');
+    const { registerAllTools } = await import('../src/tools/register.js');
+    try {
+      initToolsetFilter({ GODOT_MCP_TOOLSETS: 'scene' });
+      const registry = new ToolRegistry();
+      registerAllTools(registry);
+      // Scene 在名单里 → 它的 hidden 别名虽然不在 list()，仍可调用
+      expect(registry.list().some((t) => t.name === 'set_node_position')).toBe(false);
+      expect(registry.canCall('set_node_position')).toBe(true);
+    } finally {
+      initToolsetFilter({});
+    }
+  });
+
+  it('“all”/* 与空值 = 不裁剪', async () => {
+    const { ToolRegistry, initToolsetFilter } = await import('../src/utils/registry.js');
+    const { registerAllTools } = await import('../src/tools/register.js');
+    try {
+      initToolsetFilter({ GODOT_MCP_TOOLSETS: 'all' });
+      const r1 = new ToolRegistry();
+      registerAllTools(r1);
+      expect(r1.list().length).toBe(r1.registeredCount - 36);
+      initToolsetFilter({ GODOT_MCP_TOOLSETS: '' });
+      const r2 = new ToolRegistry();
+      registerAllTools(r2);
+      expect(r2.list().length).toBe(r2.registeredCount - 36);
+    } finally {
+      initToolsetFilter({});
+    }
+  });
+
+  it('分类名大小写/空格不敏感', async () => {
+    const { ToolRegistry, initToolsetFilter } = await import('../src/utils/registry.js');
+    const { registerAllTools } = await import('../src/tools/register.js');
+    try {
+      initToolsetFilter({ GODOT_MCP_TOOLSETS: 'Script + Shader, runtime (game)' });
+      const registry = new ToolRegistry();
+      registerAllTools(registry);
+      const names = registry.list().map((t) => t.name);
+      expect(names).toContain('read_script');
+      expect(names).toContain('runtime_get_tree');
+      expect(names).not.toContain('read_scene');
+    } finally {
+      initToolsetFilter({});
+    }
   });
 });
 
@@ -487,7 +640,8 @@ describe('register.ts 分类计数注释', () => {
 
     const positions = [];
     for (let i = 0; i < lines.length; i++) {
-      const m = lines[i].match(/^ {2}\/\/ (.+?) \((\d+)\)$/);
+      // 形如 `// Editor (140)` 或 `// Editor (140 registered, 111 visible: …)`（可见数后缀可能带补充说明）
+      const m = lines[i].match(/^ {2}\/\/ (.+?) \((\d+)(?: registered, \d+ visible.*?)?\)$/);
       if (m) positions.push({ line: i, name: m[1], claim: parseInt(m[2], 10) });
     }
 
@@ -506,7 +660,7 @@ describe('register.ts 分类计数注释', () => {
       }
     }
     expect(mismatches).toEqual([]);
-    expect(total).toBe(386);
+    expect(total).toBe(387);
   });
 });
 
@@ -521,10 +675,14 @@ describe('register.ts 分类计数注释', () => {
 describe('文档与注册表一致性', () => {
   const repoRoot = path.resolve(import.meta.dirname ?? process.cwd(), '..');
 
-  /** 注册表的真实工具数——所有文档声明都必须与它相等。 */
+  /**
+   * 注册表的真实注册数——所有文档声明都必须与它相等。
+   * 解析 register.ts 本身（而不是 import registry）：
+   * import 会让 GODOT_MCP_TOOLSETS 过滤器生效并裁掉分类，文档口径应始终是注册数。
+   */
   async function registryCount(): Promise<number> {
     const src = fs.readFileSync(path.join(repoRoot, 'src', 'tools', 'register.ts'), 'utf-8');
-    return [...src.matchAll(/name:\s*'([a-z0-9_]+)'/g)].length;
+    return [...src.matchAll(/registry\.register\(\{ name: '([a-z0-9_]+)'/g)].length;
   }
 
   /** 解析 README 的「功能概览 / Feature Overview」表：行数 + 工具数求和。 */
@@ -536,7 +694,8 @@ describe('文档与注册表一致性', () => {
     let rows = 0;
     for (let i = start + 1; i < lines.length; i++) {
       if (/^\*\*(Total|总计)/.test(lines[i])) break;
-      const m = lines[i].match(/^\|[^|]+\|\s*(\d+)\s*\|/);
+      // 单元格取第一个整数：兼容 "111" 与 "111 (+29 hidden)" 两种写法
+      const m = lines[i].match(/^\|[^|]+\|\s*(\d+)[^|]*\|/);
       if (m) {
         sum += parseInt(m[1], 10);
         rows++;
