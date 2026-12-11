@@ -1,4 +1,12 @@
 # Changelog
+## v1.13.2 (2026-12-12)
+The three things CI started complaining about the moment it could install again.
+
+- **The HTTP token no longer manufactures a project directory.** Given a `projectRoot` that does not exist, `resolveProjectPath` falls back to `path.resolve` (the target may legitimately be a file to be created), so the sandbox check passed — and `writeOrAdoptToken` then `mkdir`'d `<root>/.godot/` to store the token. A typo in `-p` therefore created a directory tree wherever the server was pointed. A missing project root is now skipped before the sandbox step, with the usual `could not persist …` warning, and the token goes to the user-level file.
+- **Why the old test was green on macOS and red on Linux:** it asserted the degrade-to-memory path *via* a missing project root, counting on `resolveProjectPath` to reject it. That rejection only happens on macOS because `os.tmpdir()` sits behind the `/var → /private/var` symlink: the unresolved root and the realpath'd target stopped matching and the write was refused **by accident**. On Linux `/tmp` is a real directory, the write succeeded, and `source` was `project-file`. Local green was a false positive; the guarantee is now stated in the code, plus a platform-independent test.
+- **`list_shader_node_types` asserted a word the tool never prints.** It expected `Output`, but the visual-shader catalog deliberately has no Output entry — node index 0 is each stage's built-in output, which is exactly what the tool's closing note says. The test now pins that contract instead of a word that happens to be absent.
+- **`hurricane.tscn` / `hurricane.gdshader` / `hurricane.tres` are tracked again.** Three integration tests read them, while `.gitignore` still carried `test/test-project/scenes/hurricane.*` from when they were scratch files — so on a clean checkout the integration job answered `[FILE_NOT_FOUND]`. The engine-generated `.uid` sidecar stays ignored.
+
 ## v1.13.1 (2026-12-12)
 CI could not install this repository. Fixed, and now gated.
 

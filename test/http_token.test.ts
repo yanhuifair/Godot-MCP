@@ -107,7 +107,7 @@ describe('resolveHttpToken', () => {
     if (process.platform !== 'win32') fs.chmodSync(blocked, 0o500); // r-x, no write
 
     try {
-      // projectRoot 不存在 ⇒ resolveProjectPath 抛错；userDir 不可写 ⇒ 写失败
+      // projectRoot 不存在 ⇒ 跳过工程档；userDir 不可写 ⇒ 写失败
       const r = resolveHttpToken(path.join(root, 'missing-project'), { env: {}, userDir: path.join(blocked, 'sub') });
       expect(r.token).toMatch(TOKEN_RE);
       expect(r.source).toBe('memory');
@@ -116,5 +116,15 @@ describe('resolveHttpToken', () => {
     } finally {
       if (process.platform !== 'win32') fs.chmodSync(blocked, 0o700);
     }
+  });
+
+  it('never creates a project directory just to persist a token', () => {
+    // 同一件事的平台无关版本：工程根不存在时必须跳过工程档。Linux 上 /tmp 不是
+    // 符号链接，沙箱解析器不会拦下这条路径，只有显式的存在性检查才保证得了。
+    const missing = path.join(root, 'never-created');
+    const r = resolveHttpToken(missing, { env: {}, userDir });
+    expect(r.source).toBe('user-file');
+    expect(r.warning).toContain('does not exist');
+    expect(fs.existsSync(missing)).toBe(false);
   });
 });

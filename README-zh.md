@@ -522,7 +522,7 @@ npx @yanhuifair/godot-mcp -t all --port 3000 -p /path/to/your/godot/project
 
 ```bash
 curl http://127.0.0.1:3000/health
-# {"status":"ok","version":"1.13.1","projectRoot":"/path/to/project","endpoints":{...}}
+# {"status":"ok","version":"1.13.2","projectRoot":"/path/to/project","endpoints":{...}}
 ```
 
 ---

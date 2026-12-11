@@ -1,0 +1,6 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3 uid="uid://dy5h83vjye37j"]
+
+[ext_resource type="Shader" path="res://scenes/hurricane.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")

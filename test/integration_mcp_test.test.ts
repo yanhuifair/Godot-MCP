@@ -487,8 +487,12 @@ d('Joint Tools', () => {
 d('Shader Graph Tools', () => {
   it('list_shader_node_types', async () => {
     const { handleListShaderNodeTypes } = await import('../src/tools/shader_graph.js');
-    const r = handleListShaderNodeTypes({});
-    expect(r.content[0].text).toContain('Output');
+    const text = handleListShaderNodeTypes({}).content[0].text;
+    // 目录里故意没有 "Output" 这一项：每个 stage 的 0 号节点就是内建输出节点，
+    // 工具用一句说明代替它。所以钉住真正的契约，而不是钉一个恰好不存在的词。
+    expect(text).toContain('Visual Shader Node Types (');
+    expect(text).toContain('float_constant');
+    expect(text).toContain('built-in output node');
   });
 });
 

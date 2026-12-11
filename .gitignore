@@ -22,4 +22,5 @@ test/test-project/addons/
 
 # Scratch files the test suite writes into the test project (`_t*` naming convention)
 test/test-project/**/_t*
-test/test-project/scenes/hurricane.*
+# scenes/hurricane.{tscn,gdshader,tres} 是集成测试要读的资源夹具，必须入库；
+# 引擎生成的 .uid 侧车由上面那条规则继续忽略。

@@ -127,6 +127,13 @@ export function resolveHttpToken(
 
   if (projectRoot) {
     attempts.push(() => {
+      // 工程根不存在就放弃这一档：绝不为了存一个令牌凭空造出工程目录——"-p" 路径
+      // 打错一个字母，就会在某个本不存在的位置长出一棵 .godot 树。
+      // 这一步必须排在沙箱解析之前：resolveProjectPath 对不存在的根走 path.resolve
+      // 分支、校验会通过，紧接着 writeOrAdoptToken 的 mkdir 就把目录真建出来了。
+      if (!fs.existsSync(projectRoot)) {
+        throw new Error('project root does not exist: ' + projectRoot);
+      }
       // 走沙箱：拒绝逃出工程根（.godot 被换成符号链接时会在这里抛错）
       const file = resolveProjectPath(projectRoot, path.join('.godot', TOKEN_FILE_NAME));
       return resolveAt(file, 'project-file');

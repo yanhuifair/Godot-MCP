@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dtdj2vbkjtcjl"]
+
+[node name="Hurricane" type="Node3D"]
+
+[node name="Box" type="CSGBox3D" parent="."]
+operation = 0
