@@ -449,6 +449,19 @@ async function auditAssetsWithGodot(P) {
   ].join('\n'));
 
   const { spawn } = await import('node:child_process');
+
+  // 先跑一遍资源导入，再谈"能不能加载"。临时工程是从 test-project 复制出来的，
+  // 干净检出的 .godot/imported/ 是空的——这时 res://icon.svg 没有 .ctex，任何
+  // 引用已导入资源的外部依赖都会以 "[ext_resource] referenced non-existent
+  // resource" 失败（create_atlas_texture 的产物就是这种），而这不是写文件的错：
+  // 真实工程都导入过。旧引擎不认 --import 时这里直接忽略退出码，行为退回从前。
+  await new Promise((resolve) => {
+    const imp = spawn(bin, ['--headless', '--path', P, '--import'], { stdio: ['ignore', 'ignore', 'ignore'] });
+    const t = setTimeout(() => imp.kill('SIGKILL'), 180000);
+    imp.on('close', () => { clearTimeout(t); resolve(); });
+    imp.on('error', () => { clearTimeout(t); resolve(); });
+  });
+
   return await new Promise((resolve) => {
     const child = spawn(bin, ['--headless', '--path', P, '--script', 'res://' + auditScript], {
       stdio: ['ignore', 'pipe', 'pipe'],

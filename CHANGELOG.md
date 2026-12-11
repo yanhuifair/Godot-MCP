@@ -1,4 +1,11 @@
 # Changelog
+## v1.13.4 (2026-12-12)
+The engine-level asset audit now runs in CI — and needed one thing CI does not have.
+
+- **`test/smoke_all_tools.mjs` resolves Godot the way the rest of the repo does** (`GODOT_BIN` → `findGodotBinary()` → common install paths) instead of `GODOT_PATH` plus a single macOS path, and returns the existing `{ ok: false }` skip shape when there is no engine. Previously the CI unit jobs — which have no engine at all — crashed in the audit step with `ERR_INVALID_ARG_TYPE` (a `spawn(null)`) *after* all 351 tools had passed, and `main()` read `audit.ok` unconditionally, so the skip path could not have worked either. Both paths verified: engine forced away → skip line, exit 0; engine present → 59/59 loaded.
+- **The audit imports resources before loading them.** A fresh checkout has an empty `.godot/imported/`, so anything a tool wrote that references an *imported* asset — `create_atlas_texture` pointing at `res://icon.svg` — fails with `[ext_resource] referenced non-existent resource`. The writer is innocent; the project has simply never been imported, and every real project has been. `godot --headless --path <sandbox> --import` now runs first (older engines that do not know `--import` are ignored, behaviour falls back). Proven by deleting `.godot` from the sandbox copy — the exact CI condition — and watching the audit go 58/59 → 59/59.
+- **CI**: the integration job, the one job with a real engine, runs `node test/smoke_all_tools.mjs`, so "every file a tool wrote must load in Godot" now happens in CI instead of only on the author's machine. It earned its keep on the first run.
+
 ## v1.13.3 (2026-12-12)
 A release-script bug, caught by the gate added two versions ago.
 
