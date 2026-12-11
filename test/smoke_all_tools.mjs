@@ -388,18 +388,36 @@ function seedInputFixtures(P) {
 // ------------------------------------------------------------
 // 这是唯一能回答"工具说写成功了，产出的文件到底对不对"的检查：MCP 侧的
 // 解析器可能自洽，但只有引擎能判定 .tscn/.tres/.gd 是否真的可解析。
-function godotBinary() {
+// 与 scripts/check-godot.js 共用同一套定位逻辑：GODOT_BIN 优先，其次项目自带的
+// findGodotBinary()（它认 GODOT_PATH 和各平台的常见安装位置），最后退回常见路径。
+// 关键是"找不到就返回 null"：以前这里只认 macOS 的一个固定路径 + GODOT_PATH，
+// Linux 上明明装了 godot 也找不到，而 CI 的 unit job 压根没有引擎，于是
+// spawn(null) 直接抛 ERR_INVALID_ARG_TYPE，冒烟测试本身变成 CI 的红灯。
+async function godotBinary() {
+  const fromEnv = process.env.GODOT_BIN || process.env.GODOT_PATH;
+  if (fromEnv && existsSync(fromEnv)) return fromEnv;
+  try {
+    const { findGodotBinary } = await import('../dist/utils/godot_cli.js');
+    const found = findGodotBinary();
+    if (found && existsSync(found)) return found;
+  } catch {
+    // dist/ 还没构建：退回静态候选
+  }
   for (const p of [
-    process.env.GODOT_PATH,
     '/Applications/Godot.app/Contents/MacOS/Godot',
+    '/usr/local/bin/godot',
+    '/usr/bin/godot',
   ]) {
-    if (p && existsSync(p)) return p;
+    if (existsSync(p)) return p;
   }
   return null;
 }
 
 async function auditAssetsWithGodot(P) {
-  const bin = godotBinary();
+  const bin = await godotBinary();
+  // 没有引擎就整个跳过：连验收脚本都不必写进工程里。ok:false 是这里既有的跳过契约，
+  // 调用方据此打印说明并把它计为 0 个失败（以前没有这个 early return，直接 spawn(null)）。
+  if (!bin) return { ok: false, total: 0, fails: [] };
   const auditScript = 'audit_load.gd';
   writeFileSync(join(P, auditScript), [
     'extends SceneTree',

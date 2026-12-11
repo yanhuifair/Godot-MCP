@@ -82,6 +82,12 @@ jobs:
         env:
           GODOT_BIN: /usr/local/bin/godot
         run: npm run check:godot
+      # 同一台机器上有引擎：让"工具写出来的资源必须能被 Godot 加载"这项验收真的跑起来。
+      # unit job 里没有引擎，那里这项只会打印跳过——引擎在这里补上。
+      - name: Smoke every registered tool (engine asset audit)
+        env:
+          GODOT_BIN: /usr/local/bin/godot
+        run: node test/smoke_all_tools.mjs
 
   # 插件里的 GDScript 不归 tsc/vitest 管：一个只在旧引擎上不存在的方法调用，
   # 后果是整个 plugin.gd 加载失败（GDScript 在**加载期**解析静态调用），而 TS 侧

@@ -1,4 +1,10 @@
 # Changelog
+## v1.13.3 (2026-12-12)
+A release-script bug, caught by the gate added two versions ago.
+
+- **`npm run check:lockfile` caught its first bug, and it was ours.** The release ritual replaces the version string file by file, and inside `package-lock.json` that meant replacing *every* `"version": "1.13.1"` — which also matched `@azure/core-util` deep in the dependency tree. Its recorded version became `1.13.2`, a version npm has never published, while `resolved` and `integrity` still pointed at `1.13.1`. The CI `lockfile` job failed on exactly that on the first run after the commit; locally nothing could have shown it, because `node_modules` already holds the real package. Repaired: `@azure/core-util` back to `1.13.1` with the registry's own integrity and dependency map, and the lockfile root `version` fields synced — they had been frozen at 1.12.18 ever since the lockfile stopped being regenerated, so the next text-replace was one wide step away from hitting something else. Bumps now go through JSON, not a string replace.
+- **New offline guard** (`test/structural.test.ts`): every lockfile entry's `version` must equal the version in the tarball it resolves to, and the lockfile root must carry the released version. Both fail on the broken file; no network needed, so it also runs where `check:lockfile` cannot.
+
 ## v1.13.2 (2026-12-12)
 The three things CI started complaining about the moment it could install again.
 

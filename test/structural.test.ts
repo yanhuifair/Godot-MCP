@@ -765,3 +765,46 @@ describe('文档与注册表一致性', () => {
     expect(res.stdout.trim()).toBe(pkg.version);
   });
 });
+
+// ------------------------------------------------------------
+// v1.13.3：lockfile 自洽性（离线、零成本）
+// ------------------------------------------------------------
+// 起因是发布脚本本身：版本号是逐文件文本替换上去的，`"version": "1.13.1"`
+// 这种全局替换顺手也命中了依赖树里的 @azure/core-util，把它的 version 改成了
+// 一个 registry 上根本不存在的 1.13.2，而 resolved/integrity 仍指向 1.13.1。
+// npm ci 在干净机器上就是这么装的（或者干脆装不出来），而本地永远看不出来。
+// 网络那部分门禁在 scripts/check-lockfile.mjs；这里只钉住不需要网络的两条。
+describe('package-lock self-consistency (offline)', () => {
+  const repoRoot = path.resolve(import.meta.dirname ?? process.cwd(), '..');
+  const lock = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, 'package-lock.json'), 'utf-8'),
+  ) as {
+    version: string;
+    packages: Record<string, { version?: string; resolved?: string }>;
+  };
+  const pkg = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf-8'),
+  ) as { version: string };
+
+  it('every recorded version matches the tarball it resolves to', () => {
+    const broken: string[] = [];
+    for (const [key, meta] of Object.entries(lock.packages)) {
+      if (!key || !meta.resolved || !/^https?:\/\//.test(meta.resolved)) continue;
+      const file = decodeURIComponent(meta.resolved.split('/').pop() ?? '');
+      // @scope/pkg/-/pkg-1.2.3.tgz —— 作用域不在文件名里
+      const bare = key.split('node_modules/').pop()!.replace(/^@[^/]+\//, '');
+      const inUrl = file.replace(/\.tgz$/, '').slice(bare.length + 1);
+      if (inUrl && inUrl !== meta.version) {
+        broken.push(`${key}: version ${meta.version} but tarball ${file}`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it('the lockfile root carries the released version', () => {
+    // 这两处一旦落后，`npm ci` 会静默把它们写回去，diff 里就多出无关噪音；
+    // 更要紧的是发布脚本靠 version 字段定位，陈旧值会让下一次替换跑偏。
+    expect(lock.version).toBe(pkg.version);
+    expect(lock.packages[''].version).toBe(pkg.version);
+  });
+});
