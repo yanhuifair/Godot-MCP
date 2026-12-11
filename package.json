@@ -1,6 +1,6 @@
 {
   "name": "@yanhuifair/godot-mcp",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "description": "The most complete MCP server for Godot Engine 4.x — 387 tools. Let Claude, Cursor, Copilot, Windsurf or any MCP client edit .tscn scenes, .tres resources, GDScript and shaders, drive the live editor, and control the running game (freeze, frame-step, screenshot). Catalog-shrinking toolsets (GODOT_MCP_TOOLSETS) for tool-budget-limited clients. Godot 3 not supported.",
   "type": "module",
   "main": "dist/index.js",
@@ -25,7 +25,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:errors": "eslint . --quiet",
-    "check:bridge": "node scripts/check-bridge.mjs"
+    "check:bridge": "node scripts/check-bridge.mjs",
+    "check:lockfile": "node scripts/check-lockfile.mjs"
   },
   "keywords": [
     "godot",

@@ -1,4 +1,12 @@
 # Changelog
+## v1.13.1 (2026-12-12)
+CI could not install this repository. Fixed, and now gated.
+
+- **`package-lock.json` pinned `once@1.6.0` — a version npm has never published** (published: 1.1.1 through 1.4.0, latest 1.4.0), and rewrote the `once` range of `express` and `end-of-stream` from `^1.4.0` to `^1.6.0` so the dependency graph looked self-consistent. Every clean install therefore 404s on `once/-/once-1.6.0.tgz`, and since `npm ci` is the first step of every job, **all CI jobs have failed on every push since v1.6.0** (introduced in `4f362e4`). The bogus entry kept the genuine 1.4.0 sha512 and the `express`/`end-of-stream` tarballs match upstream, so no package contents were substituted: the damage is a permanently red CI and a lockfile that only ever installs from an already-warm cache. Repaired — `once` back to 1.4.0 with the registry's own integrity, both ranges back to `^1.4.0`; verified with `npm ci` from an empty cache in an empty directory (531 tarballs, `node_modules/once` = 1.4.0).
+- **Why it stayed invisible:** a development machine already holds the real `once@1.4.0` in `node_modules`, so nothing local ever requests the 404 URL. Green local tests said nothing about CI.
+- **New gate: `npm run check:lockfile`** (`scripts/check-lockfile.mjs`, ~1 min, needs network). Three checks: the recorded `version` matches the tarball filename; every `resolved` tarball answers HTTP 200; every entry's `dependencies` agrees with the registry metadata for that exact version, and that version is actually published. Ranges present in only one of the two maps are ignored on purpose — npm prunes platform-specific `optionalDependencies` while writing a lockfile (`@vscode/vsce-sign-*`, `keytar`), so an absent key is normal and a changed one is not. Run against the broken lockfile it reports exactly four findings: the 404, the two rewritten ranges, and "once@1.6.0 is not a published version". Wired in as a CI `lockfile` job that deliberately does **not** run `npm ci` — that is the thing being guarded.
+- **CI comment corrected**: the bridge-gate comment said 14 runtime commands; `runtime_bridge.gd` dispatches 11 (`ping`, `get_tree`, `get_node`, `set_node`, `call_method`, `emit_signal`, `input`, `freeze`, `resume`, `step`, `screenshot`).
+
 ## v1.13.0 (2026-12-12)
 Catalog overhaul plus the Godot 4.8 adaptation — the tool list got 36 entries shorter without losing a single capability, and the bridge was rebuilt against 4.8 with the whole command surface driven by a real engine.
 

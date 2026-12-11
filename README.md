@@ -522,7 +522,7 @@ Starts: Stdio + SSE (`/sse`) + Streamable HTTP (`/mcp`) + Health Check (`/health
 
 ```bash
 curl http://127.0.0.1:3000/health
-# {"status":"ok","version":"1.13.0","projectRoot":"/path/to/project","endpoints":{...}}
+# {"status":"ok","version":"1.13.1","projectRoot":"/path/to/project","endpoints":{...}}
 ```
 
 > `/health` is deliberately **not** token-protected so probe tools can use it, but it only echoes
@@ -2121,6 +2121,8 @@ npm run check:godot  # Load every fixture in a real headless Godot and verify
 npm run check:bridge # Boot a real headless editor on a throwaway copy of test/test-project
                      # and run all 115 editor commands + all 11 runtime commands plus the
                      # failure paths, judging the engine log (GODOT_BIN=… picks the engine)
+npm run check:lockfile # Verify a clean machine can install package-lock.json: every
+                       # pinned tarball exists and every range matches the registry
 ```
 
 ### CLI Options

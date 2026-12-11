@@ -13,6 +13,22 @@ env:
   GODOT_VERSION: 4.8-stable
 
 jobs:
+  # lockfile 门禁。跑在 npm ci 之前、且不调用 npm ci：它守的就是「干净机器到底装不装得上」。
+  # v1.6.0 起 lockfile 里有一条 registry 上从未发布过的 once@1.6.0，CI 每次 push 都在
+  # npm ci 的 404 上失败，红了一个多月——本地有 node_modules，永远复现不出来。
+  # 详见 scripts/check-lockfile.mjs。
+  lockfile:
+    name: Lockfile integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every pinned tarball exists, every range matches the registry
+        run: node scripts/check-lockfile.mjs
+
   unit:
     name: Unit tests + gates (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
@@ -76,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 每个版本都真的加载插件、跑完 115 条编辑器命令 + 14 条运行时命令。
+        # 每个版本都真的加载插件、跑完 115 条编辑器命令 + 11 条运行时命令。
         # 写在字面量里而不是 env 里：GitHub 的 env 上下文在 strategy.matrix 里不可用。
         # 本地复现：GODOT_BIN=/path/to/Godot npm run check:bridge
         engine: ["4.7.1-stable", "4.8-stable"]

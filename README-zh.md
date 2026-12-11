@@ -522,7 +522,7 @@ npx @yanhuifair/godot-mcp -t all --port 3000 -p /path/to/your/godot/project
 
 ```bash
 curl http://127.0.0.1:3000/health
-# {"status":"ok","version":"1.13.0","projectRoot":"/path/to/project","endpoints":{...}}
+# {"status":"ok","version":"1.13.1","projectRoot":"/path/to/project","endpoints":{...}}
 ```
 
 ---
@@ -2115,6 +2115,8 @@ npm run check:godot  # 在真实的无头 Godot 中加载全部测试资源，�
 npm run check:bridge # 用 test/test-project 的临时副本启一个真实无头编辑器，把 115 条
                      # 编辑器命令 + 11 条运行时命令 + 一批失败路径全跑一遍，以引擎日志判定成败
                      # （GODOT_BIN=/path/to/Godot 指定用哪个引擎）
+npm run check:lockfile # 校验干净机器到底装不装得上 package-lock.json：每个 tarball 是否真的
+                       # 存在、每个版本区间是否与 registry 一致
 ```
 
 ### CLI 选项
