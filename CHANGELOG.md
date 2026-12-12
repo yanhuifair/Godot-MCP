@@ -1,4 +1,9 @@
 # Changelog
+## v1.13.6 (2026-12-12)
+Documentation only — the transport behaviour was measured and stays as it is.
+
+- **`-t all` now documents what it actually does when stdin closes.** Asked directly ("support stdio and http") and measured on 4.8: all three transports really do run in one process — a `/mcp` call in the middle of a stdio session leaves the stdio session working — but **closing stdin does not stop the process**: `/mcp` and `/sse` keep serving because the HTTP listener holds the event loop open (still running after 10 s; the old internal note claiming "stdio EOF shuts everything down" was wrong). `-t stdio` on its own exits 0 within ~10 ms of EOF. Both behaviours verified with the official SDK client transports, and the README (EN/ZH) now says so next to the `-t all` command instead of leaving users to discover it via a stray process holding port 3000.
+
 ## v1.13.5 (2026-12-12)
 Two paths every client actually takes were wrong, and no gate looked at either of them.
 

@@ -521,9 +521,12 @@ npx @yanhuifair/godot-mcp -t all --port 3000 -p /path/to/your/godot/project
 
 同时启动：Stdio + SSE（`/sse`）+ Streamable HTTP（`/mcp`）+ 健康检查（`/health`）
 
+> 三者共享同一个进程：HTTP 请求不会干扰 stdio 会话；但**关闭 stdin 不会让服务退出**——`/mcp` 与 `/sse`
+> 继续服务（HTTP 监听撑住了事件循环）。用 Ctrl+C / `SIGTERM` 结束。单独跑 `-t stdio` 时，stdin 一关就正常退出。
+
 ```bash
 curl http://127.0.0.1:3000/health
-# {"status":"ok","version":"1.13.5","projectRoot":"/path/to/project","endpoints":{...}}
+# {"status":"ok","version":"1.13.6","projectRoot":"/path/to/project","endpoints":{...}}
 ```
 
 ---

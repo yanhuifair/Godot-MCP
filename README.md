@@ -521,9 +521,13 @@ npx @yanhuifair/godot-mcp -t all --port 3000 -p /path/to/your/godot/project
 
 Starts: Stdio + SSE (`/sse`) + Streamable HTTP (`/mcp`) + Health Check (`/health`)
 
+> All three share one process: HTTP requests never disturb the stdio session, and **closing stdin does
+> not stop the server** — `/mcp` and `/sse` keep serving, because the HTTP listener holds the event loop
+> open. Stop it with Ctrl+C / `SIGTERM`. `-t stdio` on its own *does* exit as soon as stdin closes.
+
 ```bash
 curl http://127.0.0.1:3000/health
-# {"status":"ok","version":"1.13.5","projectRoot":"/path/to/project","endpoints":{...}}
+# {"status":"ok","version":"1.13.6","projectRoot":"/path/to/project","endpoints":{...}}
 ```
 
 > `/health` is deliberately **not** token-protected so probe tools can use it, but it only echoes
