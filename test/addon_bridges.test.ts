@@ -148,6 +148,68 @@ describe('runtime bridge refuses to run in a shipped game', () => {
   });
 });
 
+describe('runtime_input matches physical-key bindings and supports action names', () => {
+  // Issue #6: editor-created InputMap bindings are physical_keycode-only
+  // (keycode 0). Setting only ev.keycode matched nothing, yet the tool said ok.
+  const inputFn = () => {
+    const src = code(RUNTIME);
+    return src.slice(src.indexOf('func _cmd_input'), src.indexOf('func _screenshot'));
+  };
+
+  it('sets both keycode and physical_keycode on injected key events', () => {
+    const fn = inputFn();
+    expect(fn).toMatch(/ev\.keycode\s*=\s*keycode/);
+    expect(fn).toMatch(/ev\.physical_keycode\s*=\s*keycode/);
+  });
+
+  it('reports which InputMap actions an injected key event matched', () => {
+    const fn = inputFn();
+    expect(fn).toContain('InputMap.event_is_action');
+    expect(fn).toContain('matched_actions');
+  });
+
+  it('presses/releases InputMap actions directly when given action_name', () => {
+    const fn = inputFn();
+    expect(fn).toContain('Input.action_press');
+    expect(fn).toContain('Input.action_release');
+    expect(fn).toContain('InputMap.has_action');
+    // Unknown action must be a typed error, not a silent ok.
+    expect(fn).toMatch(/no such input action/);
+  });
+
+  it('rejects an empty request instead of sending keycode 0', () => {
+    const fn = inputFn();
+    expect(fn).toMatch(/keycode\s*==\s*0[\s\S]*?return\s+\{\s*"error"/);
+  });
+});
+
+describe('runtime bridge stays out of the way of headless runs and port collisions', () => {
+  // Issue #5: headless test/boot runs listened on 9877 too, printing an ERROR
+  // when a real game already owned the port — and silently answering runtime_*
+  // calls when the test run won the race.
+  const readyFn = () => {
+    const src = code(RUNTIME);
+    return src.slice(src.indexOf('func _ready()'), src.indexOf('func _process('));
+  };
+
+  it('skips listening in headless runs unless GODOT_MCP_RUNTIME=1', () => {
+    const ready = readyFn();
+    expect(ready).toMatch(/DisplayServer\.get_name\(\)\s*==\s*"headless"/);
+    expect(ready.indexOf('"headless"')).toBeLessThan(ready.indexOf('_server.listen('));
+  });
+
+  it('warns instead of push_error when the port is already taken', () => {
+    const ready = readyFn();
+    expect(ready).not.toContain('push_error');
+    expect(ready).toContain('push_warning');
+  });
+
+  it('lets GODOT_MCP_RUNTIME=0 opt out everywhere', () => {
+    const ready = readyFn();
+    expect(ready).toMatch(/force\s*==\s*"0"[\s\S]*?return/);
+  });
+});
+
 describe('bridge scripts stay syntactically plausible', () => {
   it('runtime_bridge.gd extends Node and self-registers a listener', () => {
     const src = code(RUNTIME);

@@ -29,9 +29,22 @@ func _ready() -> void:
 	# node, arbitrary property writes, input injection), so it must only run in
 	# editor play sessions. If a developer forgets to remove the autoload before
 	# exporting, we silently stay dormant instead of shipping a backdoor.
-	# Escape hatch for CI / automated playtests of an exported build:
-	#   GODOT_MCP_RUNTIME=1
-	if not OS.has_feature("editor") and OS.get_environment("GODOT_MCP_RUNTIME") != "1":
+	# Escape hatches:
+	#   GODOT_MCP_RUNTIME=1  force the bridge on (exported build or headless CI)
+	#   GODOT_MCP_RUNTIME=0  force the bridge off (opt out everywhere)
+	var force := OS.get_environment("GODOT_MCP_RUNTIME")
+	if force == "0":
+		set_process(false)
+		return
+	if not OS.has_feature("editor") and force != "1":
+		set_process(false)
+		return
+	# A headless run (CI boot check, automated test, `--headless --script`) has
+	# no window to play in and no business owning 9877: if a real game is
+	# already open the bind fails, and the ERROR line fails callers' boot
+	# checks; if the headless run wins the race, runtime_* tools silently talk
+	# to the test process instead of the game. Stay dormant unless forced.
+	if DisplayServer.get_name() == "headless" and force != "1":
 		set_process(false)
 		return
 
@@ -42,7 +55,11 @@ func _ready() -> void:
 	_server = TCPServer.new()
 	var err := _server.listen(PORT, "127.0.0.1")
 	if err != OK:
-		push_error("[godot-mcp-runtime] Failed to listen on 127.0.0.1:%d (err %d)" % [PORT, err])
+		# Not push_error: a second instance (e.g. a test run next to a game
+		# already open from the editor) legitimately loses the port, and an
+		# ERROR line breaks any caller's boot check. Warn and carry on bridgeless.
+		_server = null
+		push_warning("[godot-mcp-runtime] 127.0.0.1:%d already in use (err %d) — runtime bridge disabled in this process" % [PORT, err])
 	else:
 		print("[godot-mcp-runtime] Listening on 127.0.0.1:%d" % PORT)
 
@@ -249,13 +266,39 @@ func _emit_signal(params: Dictionary) -> Dictionary:
 # NOTE: must NOT be named `_input` — that collides with the built-in virtual
 # Node._input(InputEvent) -> void and makes the whole script fail to parse.
 func _cmd_input(params: Dictionary) -> Dictionary:
+	var action: String = str(params.get("action", "press"))
+	if action != "press" and action != "release":
+		return {"error": "action must be \"press\" or \"release\", got: " + action}
+	# Action-name mode: drive the InputMap directly (Input.action_press/release)
+	# instead of synthesising a key event. Works for actions bound by gamepad
+	# axes, mouse buttons, or anything else a keycode can never match.
+	var action_name: String = str(params.get("action_name", ""))
+	if action_name != "":
+		if not InputMap.has_action(action_name):
+			return {"error": "no such input action: " + action_name}
+		if action == "release":
+			Input.action_release(action_name)
+		else:
+			Input.action_press(action_name)
+		return {"ok": true, "action": action, "action_name": action_name}
 	var keycode: int = int(params.get("keycode", 0))
-	var action: String = params.get("action", "press")
+	if keycode == 0:
+		return {"error": "keycode (non-zero) or action_name is required"}
 	var ev := InputEventKey.new()
+	# Editor-created bindings are usually physical_keycode-only (keycode 0), so
+	# setting keycode alone matched nothing and the press vanished silently.
+	# Set both: a bound event only requires the fields it defines to match.
 	ev.keycode = keycode
+	ev.physical_keycode = keycode
 	ev.pressed = (action != "release")
 	Input.parse_input_event(ev)
-	return {"ok": true, "action": action}
+	# Report what the event actually reaches, so "ok" with zero matched actions
+	# is visible to the caller instead of looking like a successful press.
+	var matched: Array = []
+	for a in InputMap.get_actions():
+		if InputMap.event_is_action(ev, a):
+			matched.append(str(a))
+	return {"ok": true, "action": action, "keycode": keycode, "matched_actions": matched}
 
 func _screenshot(params: Dictionary) -> Dictionary:
 	var vp := get_viewport()

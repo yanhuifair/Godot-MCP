@@ -413,7 +413,12 @@ function runtimePlan() {
     { m: 'set_node', p: { path: '/root', properties: { visible: 'false' } } },
     { m: 'emit_signal', p: { path: '/root', signal: 'tree_entered' } },
     { m: 'emit_signal', p: { path: '/root', signal: 'nope_not_a_signal' } },
-    { m: 'input', p: { keycode: '65', action: 'press' } },
+    { m: 'input', p: { keycode: '65', action: 'press' }, expect: (r) => Array.isArray(r.matched_actions) && r.matched_actions.includes('move_left') },
+    { m: 'input', p: { keycode: '65', action: 'release' } },
+    { m: 'input', p: { action_name: 'move_left', action: 'press' }, expect: (r) => r.ok === true && r.action_name === 'move_left' },
+    { m: 'input', p: { action_name: 'move_left', action: 'release' } },
+    { m: 'input', p: { action_name: 'definitely_not_an_action' }, expect: (r) => !!r.error },
+    { m: 'input', p: {}, expect: (r) => !!r.error },
     { m: 'freeze', p: {} },
     { m: 'step', p: { frames: '2' }, t: 12000 },
     { m: 'screenshot', p: { path: 'user://_bridge_runtime.png' }, t: 15000, soft: true },
@@ -436,6 +441,27 @@ async function shutdown() {
       if (!p.killed) p.kill('SIGKILL');
     }
   }
+}
+
+// Run the game headless for a few seconds without any bridge client, then kill
+// it and return its combined output. Used for the "must stay dormant" checks.
+async function runHeadlessBriefly(bin, project, logPath, env, waitMs = 3500) {
+  fs.writeFileSync(logPath, '');
+  const logFd = fs.openSync(logPath, 'a+');
+  const proc = spawn(bin, ['--headless', '--path', project], {
+    cwd: project,
+    env: { ...process.env, ...env },
+    stdio: ['ignore', logFd, logFd],
+  });
+  await sleep(waitMs);
+  proc.kill('SIGTERM');
+  await sleep(500);
+  try {
+    fs.closeSync(logFd);
+  } catch {
+    /* already closed */
+  }
+  return fs.readFileSync(logPath, 'utf8');
 }
 
 async function runPhase({ label, bin, args, port, plan, cwd, env, logPath, readyLine, expectLog }) {
@@ -588,6 +614,53 @@ async function main() {
         await sleep(500);
       }
       editorProc = null;
+    }
+  }
+
+  if (!EDITOR_ONLY) {
+    // ---- Issue #5: headless runs must leave 9877 alone -------------------
+    // A plain `--headless --path` (CI boot check / test) used to open the
+    // runtime bridge too: ERROR line whenever a real game already owned 9877,
+    // or — race won — runtime_* tools silently talking to the test process.
+    const skipLog = path.join(scratch.root, 'headless-skip.log');
+    const skipText = await runHeadlessBriefly(bin, scratch.project, skipLog, {
+      HOME: path.join(scratch.root, 'home'),
+      GODOT_MCP_RUNTIME: '',
+    });
+    const booted = skipText.includes('已启动');
+    const touched = skipText.includes('[godot-mcp-runtime]');
+    const errLine = /^ERROR:/m.test(skipText);
+    if (booted && !touched && !errLine) {
+      console.log(`  ${G}✓${N} headless-skip      plain headless run left 9877 alone (no bridge line, no ERROR)`);
+    } else {
+      ok = false;
+      console.log(`  ${R}✗${N} headless-skip      booted=${booted} bridge=${touched} error=${errLine}`);
+    }
+
+    // With the port already owned by someone else, a forced bridge
+    // (GODOT_MCP_RUNTIME=1) must warn — not print ERROR — and keep playing.
+    const blocker = net.createServer();
+    const gotPort = await new Promise((res) => {
+      blocker.once('error', () => res(false));
+      blocker.listen(9877, '127.0.0.1', () => res(true));
+    });
+    if (gotPort) {
+      const collideLog = path.join(scratch.root, 'headless-collide.log');
+      const collideText = await runHeadlessBriefly(bin, scratch.project, collideLog, {
+        HOME: path.join(scratch.root, 'home'),
+        GODOT_MCP_RUNTIME: '1',
+      });
+      blocker.close();
+      const warned = collideText.includes('WARNING: [godot-mcp-runtime]');
+      const errored = /^ERROR:/m.test(collideText);
+      if (warned && !errored) {
+        console.log(`  ${G}✓${N} port-collision    forced headless bridge warned instead of ERROR when 9877 was taken`);
+      } else {
+        ok = false;
+        console.log(`  ${R}✗${N} port-collision    warned=${warned} error=${errored}`);
+      }
+    } else {
+      console.log(`  ${Y}!${N} port-collision    skipped (9877 already owned by another process)`);
     }
   }
 

@@ -888,7 +888,7 @@ export function registerAllTools(registry: ToolRegistry): void {
   registry.register({ name: 'runtime_set_node', description: 'Set properties on a node in the running game (live mutation).', schema: runtimeSetNodeSchema, handler: (_, args) => handleRuntimeSetNode(args) });
   registry.register({ name: 'runtime_call_method', description: 'Call a method on a node in the running game.', schema: runtimeCallMethodSchema, handler: (_, args) => handleRuntimeCallMethod(args) });
   registry.register({ name: 'runtime_emit_signal', description: 'Emit a signal on a node in the running game.', schema: runtimeEmitSignalSchema, handler: (_, args) => handleRuntimeEmitSignal(args) });
-  registry.register({ name: 'runtime_input', description: 'Inject a key input event into the running game.', schema: runtimeInputSchema, handler: (_, args) => handleRuntimeInput(args) });
+  registry.register({ name: 'runtime_input', description: 'Inject a key input event (or press/release an InputMap action) into the running game.', schema: runtimeInputSchema, handler: (_, args) => handleRuntimeInput(args) });
   registry.register({ name: 'runtime_freeze', description: 'Pause (freeze) the running game.', schema: runtimeFreezeSchema, handler: (_) => handleRuntimeFreeze() });
   registry.register({ name: 'runtime_resume', description: 'Resume (unpause) the running game.', schema: runtimeResumeSchema, handler: (_) => handleRuntimeResume() });
   registry.register({ name: 'runtime_step', description: 'Advance the running game by N frames deterministically while paused (frame stepping).', schema: runtimeStepSchema, handler: (_, args) => handleRuntimeStep(args) });

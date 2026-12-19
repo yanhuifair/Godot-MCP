@@ -33,8 +33,9 @@ export const runtimeEmitSignalSchema = {
   args: z.array(z.any()).optional().describe('Signal arguments.'),
 };
 export const runtimeInputSchema = {
-  keycode: z.number().int().describe('Godot keycode (e.g. KEY_W=87, KEY_SPACE=32). See https://docs.godotengine.org/en/stable/classes/class_@globals.html#enum-keymodifierkeycode'),
+  keycode: z.number().int().optional().describe('Godot keycode (e.g. KEY_W=87, KEY_SPACE=32). Sent as both keycode and physical_keycode, so InputMap actions bound by key or by physical key both match. Required unless action_name is given.'),
   action: z.string().optional().default('press').describe('"press" or "release".'),
+  action_name: z.string().optional().describe('InputMap action name (e.g. "move_left"). When given, presses/releases the action via Input.action_press()/action_release() instead of emitting a key event — keycode is not needed.'),
 };
 export const runtimeFreezeSchema = {};
 export const runtimeResumeSchema = {};
@@ -99,11 +100,33 @@ export async function handleRuntimeEmitSignal(args: { path: string; signal: stri
   } catch (err: any) { return wrapError(ErrorCode.RUNTIME_NOT_REACHABLE, err); }
 }
 
-export async function handleRuntimeInput(args: { keycode: number; action?: string }): Promise<ToolResult> {
+export async function handleRuntimeInput(args: { keycode?: number; action?: string; action_name?: string }): Promise<ToolResult> {
+  const action = args.action || 'press';
+  if (action !== 'press' && action !== 'release') {
+    return { content: [{ type: 'text', text: 'Error: action must be "press" or "release".' }], isError: true };
+  }
+  const hasKey = typeof args.keycode === 'number';
+  const hasAction = typeof args.action_name === 'string' && args.action_name !== '';
+  if (!hasKey && !hasAction) {
+    return { content: [{ type: 'text', text: 'Error: provide a keycode or an action_name.' }], isError: true };
+  }
+  if (hasKey && hasAction) {
+    return { content: [{ type: 'text', text: 'Error: provide either keycode or action_name, not both.' }], isError: true };
+  }
   try {
-    const r = await sendGameCommand('input', { keycode: args.keycode, action: args.action || 'press' });
+    const payload: Record<string, unknown> = hasAction
+      ? { action_name: args.action_name, action }
+      : { keycode: args.keycode, action };
+    const r = await sendGameCommand('input', payload);
     if (r.error) return { content: [{ type: 'text', text: `Error: ${r.error}` }], isError: true };
-    return { content: [{ type: 'text', text: `Injected ${args.action || 'press'} for keycode ${args.keycode}.` }] };
+    if (hasAction) {
+      return { content: [{ type: 'text', text: `Injected ${action} for input action "${args.action_name}".` }] };
+    }
+    const matched: string[] = Array.isArray(r.matched_actions) ? r.matched_actions.map(String) : [];
+    const note = matched.length
+      ? ` Matched InputMap actions: ${matched.join(', ')}.`
+      : ` Warning: no InputMap action matches keycode ${args.keycode} — the event was sent, but only code reading raw key events will see it.`;
+    return { content: [{ type: 'text', text: `Injected ${action} for keycode ${args.keycode}.${note}` }] };
   } catch (err: any) { return wrapError(ErrorCode.RUNTIME_NOT_REACHABLE, err); }
 }
 

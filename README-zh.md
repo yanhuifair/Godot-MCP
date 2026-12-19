@@ -526,7 +526,7 @@ npx @yanhuifair/godot-mcp -t all --port 3000 -p /path/to/your/godot/project
 
 ```bash
 curl http://127.0.0.1:3000/health
-# {"status":"ok","version":"1.13.6","projectRoot":"/path/to/project","endpoints":{...}}
+# {"status":"ok","version":"1.13.7","projectRoot":"/path/to/project","endpoints":{...}}
 ```
 
 ---
@@ -1670,6 +1670,8 @@ auth_token="shared-secret"
 > **安全**：桥仅绑定 `127.0.0.1`，绝不暴露到局域网。它以 `process_mode = PROCESS_MODE_ALWAYS` 运行，因此即使通过 `runtime_freeze` 暂停游戏，桥仍能持续接收命令。
 >
 > **它同时拒绝在导出版本中启动。** 这个桥可以在任意节点上调用任意方法，一旦随游戏发布就等于留了后门。因此它只在 `OS.has_feature("editor")` 为真时（也就是从编辑器运行游戏时）才监听端口。即使你导出前忘了移除这个 autoload，它也只会保持静默，不会开端口。若需要在 CI 中驱动导出版本，请设置环境变量 `GODOT_MCP_RUNTIME=1`。
+>
+> **headless 运行不碰 9877 端口。** `--headless` 运行（CI 启动检查、自动化测试）默认不监听运行时端口，除非设置了 `GODOT_MCP_RUNTIME=1`——因此它既不会在已有游戏占用 9877 时报错，也不会把 runtime_* 调用从真正的游戏那里抢走。若第二个非 headless 实例抢端口失败，它只输出 `WARNING` 并在无桥状态下继续运行，不再打印 `ERROR`。设置 `GODOT_MCP_RUNTIME=0` 可在所有场景下彻底关闭该桥。
 
 ### 运行时工具（11 个）
 
@@ -1681,7 +1683,7 @@ auth_token="shared-secret"
 | `runtime_set_node` | 设置运行中游戏里某个节点的属性（实时变更）。 |
 | `runtime_call_method` | 调用运行中游戏里某个节点的方法。 |
 | `runtime_emit_signal` | 在运行中游戏里某个节点上发射信号。 |
-| `runtime_input` | 向运行中的游戏注入按键输入事件（keycode + 按下/释放）。 |
+| `runtime_input` | 向运行中的游戏注入按键输入事件——`keycode` 同时设置 keycode 与 physical keycode，配 `action` press/release；或传 `action_name` 通过 `Input.action_press`/`action_release` 直接触发 InputMap 动作。返回值会列出按键命中的 InputMap 动作。 |
 | `runtime_freeze` | 暂停（冻结）运行中的游戏。 |
 | `runtime_resume` | 恢复（取消暂停）运行中的游戏。 |
 | `runtime_step` | 在暂停状态下确定性地推进 N 帧（逐帧步进）。 |
@@ -2034,7 +2036,7 @@ auth_token="shared-secret"
 | `runtime_set_node` | 设置运行中游戏里某个节点的属性（实时变更）。 |
 | `runtime_call_method` | 调用运行中游戏里某个节点的方法。 |
 | `runtime_emit_signal` | 在运行中游戏里某个节点上发射信号。 |
-| `runtime_input` | 向运行中的游戏注入按键输入事件。 |
+| `runtime_input` | 向运行中的游戏注入按键输入事件（或按下/释放一个 InputMap 动作）。 |
 | `runtime_freeze` | 暂停（冻结）运行中的游戏。 |
 | `runtime_resume` | 恢复（取消暂停）运行中的游戏。 |
 | `runtime_step` | 在暂停状态下确定性地推进 N 帧（逐帧步进）。 |

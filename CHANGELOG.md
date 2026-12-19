@@ -1,4 +1,11 @@
 # Changelog
+## v1.13.7 (2026-12-19)
+Two bugs reported against the live-game runtime bridge (#5, #6).
+
+- **`runtime_input` now reaches physical-key bindings — and can press InputMap actions by name (#6).** Injected key events only set `ev.keycode`, but editor-created InputMap bindings are physical-keycode-only (`keycode` 0), so the press matched nothing while the tool still answered `ok`. The event now sets **both** `keycode` and `physical_keycode` (to the same value), a bound event only requires the fields it defines to match so either style works. The reply now reports `matched_actions` — the InputMap actions the event actually reaches — and the server output warns when the list is empty, instead of pretending the press worked. New optional `action_name` parameter drives `Input.action_press()` / `Input.action_release()` directly for actions bound to anything (gamepad, mouse, keyboard); `keycode` and `action_name` are mutually exclusive, an unknown action is a typed error.
+- **Headless runs no longer grab port 9877, and a lost port race is a warning (#5).** `--headless` runs (CI boot check, automated tests) used to open the runtime bridge too: if a played game already owned 9877 the listen failed with an `ERROR` line (failing any boot check that treats `ERROR` as fatal), and if the headless run won the race, `runtime_*` tools silently talked to the test process instead of the game. The bridge now stays dormant in headless runs unless `GODOT_MCP_RUNTIME=1` is forced (CI harnesses that really drive the bridge set it), and a failed bind in any mode is a `WARNING` instead of `push_error` — the game keeps playing without a bridge. `GODOT_MCP_RUNTIME=0` opts out everywhere. README (EN/ZH) documents both switches.
+- **Tests**: `test/addon_bridges.test.ts` gained source-level guards for physical keycodes, `matched_actions`, action-name mode and the headless/opt-out/collision paths; `scripts/check-bridge.mjs` now exercises all of them against a real 4.8 engine — matched-action assertions, action-name press/release, unknown action error, plain headless run staying silent on 9877, and a forced headless bridge warning (not erroring) when another process owns the port.
+
 ## v1.13.6 (2026-12-12)
 Documentation only — the transport behaviour was measured and stays as it is.
 

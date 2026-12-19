@@ -527,7 +527,7 @@ Starts: Stdio + SSE (`/sse`) + Streamable HTTP (`/mcp`) + Health Check (`/health
 
 ```bash
 curl http://127.0.0.1:3000/health
-# {"status":"ok","version":"1.13.6","projectRoot":"/path/to/project","endpoints":{...}}
+# {"status":"ok","version":"1.13.7","projectRoot":"/path/to/project","endpoints":{...}}
 ```
 
 > `/health` is deliberately **not** token-protected so probe tools can use it, but it only echoes
@@ -1677,6 +1677,8 @@ The runtime bridge is a separate, lightweight autoload — it does not modify th
 > **Security**: the bridge binds `127.0.0.1` only — it is never reachable from the LAN. It runs with `process_mode = PROCESS_MODE_ALWAYS`, so pausing the game (via `runtime_freeze` or the editor) does not stop the bridge from receiving commands.
 >
 > **It also refuses to start in an exported build.** The bridge can call arbitrary methods on any node, so shipping it would be a backdoor. It only listens when `OS.has_feature("editor")` is true — i.e. when the game is run from the editor. If you forget to remove the autoload before exporting, it stays dormant instead of opening a port. To drive an exported build in CI, set `GODOT_MCP_RUNTIME=1` in the environment.
+>
+> **Headless runs leave port 9877 alone.** A `--headless` run (CI boot check, automated test) does not listen on the runtime port unless `GODOT_MCP_RUNTIME=1` is set, so it neither errors when a played game already owns 9877 nor steals runtime calls from it. If a second non-headless instance loses the port race, it logs a `WARNING` and keeps playing without a bridge instead of printing an `ERROR`. Set `GODOT_MCP_RUNTIME=0` to disable the bridge everywhere.
 
 ### Runtime Tools (11)
 
@@ -1688,7 +1690,7 @@ The runtime bridge is a separate, lightweight autoload — it does not modify th
 | `runtime_set_node` | Set properties on a node in the running game (live mutation). |
 | `runtime_call_method` | Call a method on a node in the running game. |
 | `runtime_emit_signal` | Emit a signal on a node in the running game. |
-| `runtime_input` | Inject a key input event into the running game (keycode + press/release). |
+| `runtime_input` | Inject a key input event into the running game — `keycode` sets both keycode and physical keycode with `action` press/release, or `action_name` presses/releases an InputMap action via `Input.action_press`/`action_release`. The reply lists which InputMap actions the key matched. |
 | `runtime_freeze` | Pause (freeze) the running game. |
 | `runtime_resume` | Resume (unpause) the running game. |
 | `runtime_step` | Advance the running game by N frames deterministically while paused (frame stepping). |
@@ -2041,7 +2043,7 @@ Click each category to expand and see all tools with descriptions.
 | `runtime_set_node` | Set properties on a node in the running game (live mutation). |
 | `runtime_call_method` | Call a method on a node in the running game. |
 | `runtime_emit_signal` | Emit a signal on a node in the running game. |
-| `runtime_input` | Inject a key input event into the running game. |
+| `runtime_input` | Inject a key input event (or press/release an InputMap action) into the running game. |
 | `runtime_freeze` | Pause (freeze) the running game. |
 | `runtime_resume` | Resume (unpause) the running game. |
 | `runtime_step` | Advance the running game by N frames deterministically while paused (frame stepping). |
